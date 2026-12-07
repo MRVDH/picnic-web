@@ -59,6 +59,7 @@ export default function ShortcutProductsPage() {
           products: Array.isArray(data.products) ? data.products : [],
           sections: Array.isArray(data.sections) ? data.sections : [],
           rscPage: data.rscPage,
+          cmfPage: data.cmfPage,
         });
       })
       .catch((err: unknown) => {

@@ -51,6 +51,13 @@ type CartContextValue = {
   registerBundleData: (productId: string, thresholds: BundleThreshold[]) => void;
   /** Re-fetch /api/cart and reconcile state. Used after bulk operations like recipe add. */
   refresh: () => void;
+  /**
+   * The cart's delivery slot line: the chosen slot, or the prompt to choose one ("Kies je
+   * bezorgmoment"). `null` until the cart is loaded.
+   */
+  deliverySlot: { text: string; isExplicit: boolean } | null;
+  /** Reconcile with a cart the server returned, e.g. after choosing a delivery slot. */
+  applyCart: (cart: CartData) => void;
 };
 
 const CartContext = createContext<CartContextValue | null>(null);
@@ -113,6 +120,7 @@ export function CartProvider({ children, showToast }: CartProviderProps) {
   const [totalCount, setTotalCount] = useState(0);
   const [bundleData, setBundleData] = useState<Map<string, BundleThreshold[]>>(new Map());
   const [isLoading, setIsLoading] = useState(true);
+  const [deliverySlot, setDeliverySlot] = useState<CartContextValue["deliverySlot"]>(null);
 
   // Track the last server-confirmed quantities for rollback.
   const confirmedRef = useRef<Map<string, number>>(new Map());
@@ -140,6 +148,10 @@ export function CartProvider({ children, showToast }: CartProviderProps) {
     setQuantities(newQuantities);
     setTotalPrice(cart.totalPrice);
     setTotalCount(cart.totalCount);
+    setDeliverySlot({
+      text: cart.deliveryBannerText,
+      isExplicit: cart.selectedSlot?.isExplicitSelection ?? false,
+    });
   }, []);
 
   // Rollback to last confirmed state for a specific product.
@@ -284,6 +296,8 @@ export function CartProvider({ children, showToast }: CartProviderProps) {
       getBundleProgress,
       registerBundleData,
       refresh,
+      deliverySlot,
+      applyCart: reconcileFromServer,
     }),
     [
       quantities,
@@ -297,6 +311,8 @@ export function CartProvider({ children, showToast }: CartProviderProps) {
       getBundleProgress,
       registerBundleData,
       refresh,
+      deliverySlot,
+      reconcileFromServer,
     ]
   );
 

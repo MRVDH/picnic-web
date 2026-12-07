@@ -261,8 +261,13 @@ export const fr = {
   accountFaq: "Questions fréquentes",
   comingSoon: "Bientôt",
 
-  // Discover placeholder
+  // Discover (the home page)
   discoverTitle: "Découvrir",
+  discoverLoadError: "Impossible de charger Découvrir.",
+  personalPromotionsRemaining: "Choisis encore {count} promotions personnelles",
+  carouselPrevious: "Précédent",
+  carouselNext: "Suivant",
+  seeAll: "Tout voir",
 
   // Favorites
   favoritesTitle: "Favoris",

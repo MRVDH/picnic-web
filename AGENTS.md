@@ -41,17 +41,23 @@ Path alias: `@/*` maps to `src/*`.
   `types.ts` is the shared type home. Reuse these instead of inlining transforms.
 - **RSC pages.** Picnic serves some pages as React Server Components instead of
   Fusion JSON (e.g. `category-tree-root`, the search tab). Fetch those through
-  `/api/rsc-pages?pageId=<id>`, or let `/api/pages/products` fall back to them
-  (it returns `rscPage` when `getPage` throws `UnexpectedPageFormatError`).
-  [parse-rsc-page.ts](src/lib/rsc/parse-rsc-page.ts) turns the payload into a tree of
+  `/api/rsc-pages?pageId=<id>`, or let `/api/pages/products` return them (`rscPage`
+  when `getProductPage` has an RSC page). picnic-api parses the payload into a tree of
   components (`RscNode`), and `RscPageView` ([src/components/rsc/](src/components/rsc/))
   renders it from the `COMPONENTS` registry, keyed by Picnic's module name
-  (`vertical-list`, `promo-deep-dive-content`, ...). Unregistered components render only
+  (`vertical-list`, `category-list`, ...). Unregistered components render only
   their children. Support a new component by adding it to the registry, not with a
   page-specific parser. Interactions go through the render context's `dispatch`, which maps
   actions (`open-deeplink`, `open-page`, `modify-cart`) to routes and cart changes
   ([rsc-actions.ts](src/lib/rsc/rsc-actions.ts)). Colors come as theme tokens (`YELLOW2`),
   resolve them with `resolveColor`.
+- **CMF pages.** Many RSC pages (the home page, the promotions page, the theme pages) are
+  pages of Picnic's content engine: their content is data, not components, so
+  `RscPageView` has nothing to render. picnic-api reads them into a `CmfPage` of sections,
+  blocks and items (`app.getHomePage` for `/api/home`, the `cmf` of
+  `getProductPage` for `/api/pages/products`, which returns it as `cmfPage`), and
+  `CmfPageView` ([src/components/cmf/](src/components/cmf/)) renders it. Support a new block
+  or item type in picnic-api's CMF reader first, then in `CmfPageView`.
 - **Internationalization.** Supported countries and locale logic live in
   [src/lib/core/i18n/](src/lib/core/i18n/) (`CountryCode`), one file per language.
   [nl.ts](src/lib/core/i18n/nl.ts) is the reference language: its keys define the
