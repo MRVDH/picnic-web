@@ -15,6 +15,7 @@ import { ErrorView } from "@/components/ui/error-view";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import { useTranslations } from "@/contexts/country-context";
 import { usePageTitle } from "@/hooks/use-page-title";
+import { loadCart } from "@/lib/cart/load-cart";
 import { isMinimumOrderMet } from "@/lib/cart/minimum-order";
 import type {
   CheckoutIssueData,
@@ -49,12 +50,11 @@ export default function CheckoutPage() {
     setPageState({ status: "loading" });
 
     try {
-      const [cartRes, profileRes] = await Promise.all([
-        fetch("/api/cart"),
+      const [cartData, profileRes] = await Promise.all([
+        loadCart(),
         fetch("/api/cart/checkout/payment-profile"),
       ]);
 
-      const cartData = (await cartRes.json()) as CartData | ApiErrorResponse;
       if ("error" in cartData && cartData.error) {
         if (cartData.code === "TOKEN_EXPIRED") {
           window.location.href = TOKEN_EXPIRED_REDIRECT;
