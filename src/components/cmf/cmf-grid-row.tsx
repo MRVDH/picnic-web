@@ -13,29 +13,44 @@ import type { CmfItem, CmfSectionTitle } from "@/lib/cmf/cmf-page-types";
 export type CmfRowWidth = "full" | "half";
 
 /**
- * The product grid per row width: about 7 products on a wide screen, 3 in a
- * box that shares its row with another one.
+ * The grids of products and recipes per row width: about 7 products or 4
+ * recipes on a wide screen, 3 products in a box that shares its row with
+ * another one.
  */
-export const CMF_PRODUCT_GRIDS: Record<CmfRowWidth, string> = {
-  full: "grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-7",
-  half: "grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-3",
-};
+export const CMF_GRIDS = {
+  product: {
+    full: "grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-7",
+    half: "grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-3",
+  },
+  recipe: {
+    full: "grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4",
+    half: "grid grid-cols-2 gap-4",
+  },
+} satisfies Record<string, Record<CmfRowWidth, string>>;
 
-/** Whether a row holds products (and the tile that opens the full list), which open downwards. */
-export const isProductRow = (items: CmfItem[]): boolean =>
-  items.some((item) => item.type === "product") &&
-  items.every((item) => item.type === "product" || item.type === "more");
+/** The kinds of items whose rows open downwards. */
+export type CmfGridRowKind = keyof typeof CMF_GRIDS;
+
+/**
+ * The kind of a row of only products or only recipes (and the tile that opens
+ * the full list), which opens downwards; `null` for other rows.
+ */
+export function gridRowKind(items: CmfItem[]): CmfGridRowKind | null {
+  const kinds = new Set(items.flatMap((item) => (item.type === "more" ? [] : [item.type])));
+  const [kind] = kinds;
+  return kinds.size === 1 && (kind === "product" || kind === "recipe") ? kind : null;
+}
 
 /** The room around the grid inside its clipping box, so the cards' shadows show. */
 const SHADOW_ROOM_PX = 4;
 
 /**
- * A row of products as one line of a grid. A button at the right of the title
- * slides the rest of the row open downwards, and closed again. The app shows
- * the row as a carousel; on a wide screen the grid shows more products and
- * needs no sideways scrolling.
+ * A row of products or recipes as one line of a grid. A button at the right of
+ * the title slides the rest of the row open downwards, and closed again. The
+ * app shows the row as a carousel; on a wide screen the grid shows more items
+ * and needs no sideways scrolling.
  */
-export function CmfProductRows({
+export function CmfGridRow({
   items,
   tokens,
   row,
@@ -56,7 +71,8 @@ export function CmfProductRows({
   const [isOpen, setIsOpen] = useState(false);
 
   const canOpen = layout !== null && items.length > layout.columns;
-  const productCount = items.filter((item) => item.type === "product").length;
+  // The tile that opens the full list isn't one of the products or recipes.
+  const itemCount = items.filter((item) => item.type !== "more").length;
   const height = canOpen ? (isOpen ? layout.height : layout.firstLineHeight) : null;
 
   const toggle = canOpen && (
@@ -66,7 +82,7 @@ export function CmfProductRows({
       onClick={() => setIsOpen((open) => !open)}
       className="flex shrink-0 items-center gap-1 text-sm font-medium whitespace-nowrap text-red-600 hover:text-red-700"
     >
-      {isOpen ? t.showLess : `${t.showAll} (${productCount})`}
+      {isOpen ? t.showLess : `${t.showAll} (${itemCount})`}
       <ChevronDownIcon
         className={`h-4 w-4 transition-transform duration-300 motion-reduce:transition-none ${isOpen ? "rotate-180" : ""}`}
         strokeWidth={2.5}
@@ -86,7 +102,7 @@ export function CmfProductRows({
         className="-m-1 overflow-hidden p-1 transition-[height] duration-300 ease-in-out motion-reduce:transition-none"
         style={height === null ? undefined : { height: height + 2 * SHADOW_ROOM_PX }}
       >
-        <div ref={gridRef} className={CMF_PRODUCT_GRIDS[row]}>
+        <div ref={gridRef} className={CMF_GRIDS[gridRowKind(items) ?? "product"][row]}>
           {items.map((item, index) => (
             // The lines a closed row hides can't be reached with the keyboard.
             <div

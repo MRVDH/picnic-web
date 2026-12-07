@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 
-import { CmfProductRows, type CmfRowWidth } from "@/components/cmf/cmf-product-rows";
+import { CmfGridRow, type CmfRowWidth } from "@/components/cmf/cmf-grid-row";
 import { resolveColor } from "@/components/rsc/rsc-render-context";
 import { MaybeLink } from "@/components/ui/maybe-link";
 import { useCountryCode, useTranslations } from "@/contexts/country-context";
@@ -129,7 +129,5 @@ export function CmfPersonalPromotionsBox({
     </p>
   );
 
-  return (
-    <CmfProductRows items={box.items} tokens={tokens} row={row} title={title} intro={remaining} />
-  );
+  return <CmfGridRow items={box.items} tokens={tokens} row={row} title={title} intro={remaining} />;
 }

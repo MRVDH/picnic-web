@@ -21,9 +21,9 @@ const CAPTION_BACKGROUND_TOKEN = "GREY1";
 /**
  * The width of an item in a carousel, relative to the visible row, so a row
  * shows as many items as fit: about 4 recipes or cards, or 3 large ("featured")
- * cards on a wide screen. Rows of only products are grids that open downwards
- * (`CmfProductRows`); products get a width here for rows that mix them with
- * other items.
+ * cards on a wide screen. Rows of only products or only recipes are grids that
+ * open downwards (`CmfGridRow`); they get a width here for rows that mix them
+ * with other items.
  */
 export function cmfItemWidth(item: CmfItem, density: string | null): string {
   switch (item.type) {

@@ -2,13 +2,13 @@
 
 import { CmfLoyaltyCard, CmfPersonalPromotionsBox } from "@/components/cmf/cmf-boxes";
 import { CmfCarousel } from "@/components/cmf/cmf-carousel";
-import { CmfItemView, CmfLinkRow, cmfItemWidth } from "@/components/cmf/cmf-items";
 import {
-  CMF_PRODUCT_GRIDS,
-  CmfProductRows,
+  CMF_GRIDS,
+  CmfGridRow,
   type CmfRowWidth,
-  isProductRow,
-} from "@/components/cmf/cmf-product-rows";
+  gridRowKind,
+} from "@/components/cmf/cmf-grid-row";
+import { CmfItemView, CmfLinkRow, cmfItemWidth } from "@/components/cmf/cmf-items";
 import { CmfSectionHeader } from "@/components/cmf/cmf-section-header";
 import type {
   CmfBlock,
@@ -72,9 +72,9 @@ function CmfSectionView({
   tokens: Record<string, string>;
   row: CmfRowWidth;
 }) {
-  // A row of products right under the title shows the title itself, with its button at the right.
+  // A row of products or recipes right under the title shows the title itself, with its button at the right.
   const [first] = section.blocks;
-  const titleInRow = first?.type === "carousel" && isProductRow(first.items);
+  const titleInRow = first?.type === "carousel" && gridRowKind(first.items) !== null;
   return (
     // min-w-0: in the grid of two boxes, the carousel inside must not widen its column.
     <section className="min-w-0">
@@ -107,14 +107,14 @@ function CmfBlockView({
   row: CmfRowWidth;
   /** The section's title, which the loyalty card links to. */
   title: CmfSectionTitle | null;
-  /** Whether this block shows the section's title, as a row of products does. */
+  /** Whether this block shows the section's title, as a row of products or recipes does. */
   showsTitle: boolean;
 }) {
   switch (block.type) {
     case "carousel":
-      if (isProductRow(block.items)) {
+      if (gridRowKind(block.items)) {
         return (
-          <CmfProductRows
+          <CmfGridRow
             items={block.items}
             tokens={tokens}
             row={row}
@@ -157,9 +157,9 @@ function CmfBlockView({
 
 /** The grid each kind of item gets in a list. */
 const LIST_GRIDS: Record<CmfItem["type"], string> = {
-  product: CMF_PRODUCT_GRIDS.full,
-  more: CMF_PRODUCT_GRIDS.full,
-  recipe: "grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4",
+  product: CMF_GRIDS.product.full,
+  more: CMF_GRIDS.product.full,
+  recipe: CMF_GRIDS.recipe.full,
   card: "grid gap-4 lg:grid-cols-2",
   link: "grid gap-3 sm:grid-cols-2 lg:grid-cols-3",
   promotionGroup: "grid gap-3 sm:grid-cols-2 lg:grid-cols-3",
