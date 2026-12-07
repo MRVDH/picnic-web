@@ -267,12 +267,13 @@ export const de = {
   carouselPrevious: "Zurück",
   carouselNext: "Weiter",
   seeAll: "Alle ansehen",
+  showAll: "Alle anzeigen",
+  showLess: "Weniger anzeigen",
 
   // Favorites
   favoritesTitle: "Favoriten",
   favoritesLoadError: "Favoriten konnten nicht geladen werden.",
   favoritesEmpty: "Noch keine Favoriten. Produkte, die du bestellst, erscheinen hier.",
-  favoritesShowAll: "Alle anzeigen",
 
   // Promotions
   promotionsTitle: "Angebote",

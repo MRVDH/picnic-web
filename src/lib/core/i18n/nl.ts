@@ -271,12 +271,13 @@ export const nl = {
   carouselPrevious: "Vorige",
   carouselNext: "Volgende",
   seeAll: "Bekijk alles",
+  showAll: "Toon alles",
+  showLess: "Toon minder",
 
   // Favorites
   favoritesTitle: "Favorieten",
   favoritesLoadError: "Favorieten konden niet worden geladen.",
   favoritesEmpty: "Nog geen favorieten. Producten die je bestelt verschijnen hier.",
-  favoritesShowAll: "Toon alles",
 
   // Promotions
   promotionsTitle: "Aanbiedingen",

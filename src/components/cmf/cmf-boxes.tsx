@@ -3,8 +3,8 @@
 import Image from "next/image";
 import Link from "next/link";
 
-import { CmfCarousel } from "@/components/cmf/cmf-carousel";
-import { CmfItemView, type CmfRowWidth, cmfItemWidth } from "@/components/cmf/cmf-items";
+import type { CmfRowWidth } from "@/components/cmf/cmf-items";
+import { CmfProductRows } from "@/components/cmf/cmf-product-rows";
 import { CmfSectionHeader } from "@/components/cmf/cmf-section-header";
 import { resolveColor } from "@/components/rsc/rsc-render-context";
 import { useCountryCode, useTranslations } from "@/contexts/country-context";
@@ -126,16 +126,7 @@ export function CmfPersonalPromotionsBox({
           {after.trim()}
         </p>
       )}
-      <CmfCarousel>
-        {box.items.map((item, index) => (
-          <div
-            key={`${item.type}-${index}`}
-            className={`grid flex-none snap-start grid-cols-1 ${cmfItemWidth(item, null, row)}`}
-          >
-            <CmfItemView item={item} tokens={tokens} />
-          </div>
-        ))}
-      </CmfCarousel>
+      <CmfProductRows items={box.items} tokens={tokens} row={row} />
     </div>
   );
 }

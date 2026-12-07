@@ -137,7 +137,7 @@ function AisleSection({ aisle, index, full, onLoad }: AisleSectionProps) {
           onClick={() => onLoad(aisle.id)}
           className="mt-3 text-sm font-medium text-red-600 hover:text-red-700"
         >
-          {t.favoritesShowAll}
+          {t.showAll}
         </button>
       )}
     </section>

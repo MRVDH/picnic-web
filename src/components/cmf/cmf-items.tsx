@@ -23,8 +23,10 @@ export type CmfRowWidth = "full" | "half";
 
 /**
  * The width of an item in a carousel, relative to the visible row, so a row
- * shows as many items as fit: about 7 products, 4 recipes or cards, or 3 large
- * ("featured") cards on a wide screen.
+ * shows as many items as fit: about 4 recipes or cards, or 3 large ("featured")
+ * cards on a wide screen. Rows of only products are grids that open downwards
+ * (`CmfProductRows`); products get a width here for rows that mix them with
+ * other items.
  */
 export function cmfItemWidth(item: CmfItem, density: string | null, row: CmfRowWidth): string {
   switch (item.type) {

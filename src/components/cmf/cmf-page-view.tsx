@@ -10,6 +10,7 @@ import {
   type CmfRowWidth,
   cmfItemWidth,
 } from "@/components/cmf/cmf-items";
+import { CMF_PRODUCT_GRIDS, CmfProductRows, isProductRow } from "@/components/cmf/cmf-product-rows";
 import { CmfSectionHeader } from "@/components/cmf/cmf-section-header";
 import type { CmfBlock, CmfItem, CmfPage, CmfSection } from "@/lib/cmf/cmf-page-types";
 import { resolveDeepLinkRoute } from "@/lib/core/deep-link-route";
@@ -106,6 +107,9 @@ function CmfBlockView({
 }) {
   switch (block.type) {
     case "carousel":
+      if (isProductRow(block.items)) {
+        return <CmfProductRows items={block.items} tokens={tokens} row={row} />;
+      }
       return (
         <CmfCarousel>
           {block.items.map((item, index) => (
@@ -145,8 +149,8 @@ function CmfBlockView({
 
 /** The grid each kind of item gets in a list. */
 const LIST_GRIDS: Record<CmfItem["type"], string> = {
-  product: "grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-5 xl:grid-cols-6",
-  more: "grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-5 xl:grid-cols-6",
+  product: CMF_PRODUCT_GRIDS.full,
+  more: CMF_PRODUCT_GRIDS.full,
   recipe: "grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4",
   card: "grid gap-4 lg:grid-cols-2",
   link: "grid gap-3 sm:grid-cols-2 lg:grid-cols-3",
