@@ -10,6 +10,7 @@ import type { CategoryProductsState } from "@/components/category/category-produ
 import { CartProvider } from "@/contexts/cart-context";
 import { useTranslations } from "@/contexts/country-context";
 import { usePublishHeaderSections } from "@/contexts/header-sections-context";
+import { SavedRecipesProvider } from "@/contexts/saved-recipes-context";
 import { useBackNavigation } from "@/hooks/use-back-navigation";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { TOKEN_EXPIRED_REDIRECT } from "@/lib/core/constants";
@@ -87,17 +88,20 @@ export default function ShortcutProductsPage() {
 
   return (
     <CartProvider showToast={setToastMessage}>
-      <div className="flex min-h-full flex-1 flex-col">
-        <main className="mx-auto w-full max-w-7xl flex-1 px-6 py-8">
-          <CategoryProductsView
-            categoryName={displayName}
-            state={state}
-            onBack={handleBack}
-            onRetry={handleRetry}
-          />
-        </main>
-        <CartToast message={toastMessage} onDismiss={dismissToast} />
-      </div>
+      {/* Theme pages show recipe tiles, whose heart reads the saved recipes. */}
+      <SavedRecipesProvider showToast={setToastMessage}>
+        <div className="flex min-h-full flex-1 flex-col">
+          <main className="mx-auto w-full max-w-7xl flex-1 px-6 py-8">
+            <CategoryProductsView
+              categoryName={displayName}
+              state={state}
+              onBack={handleBack}
+              onRetry={handleRetry}
+            />
+          </main>
+          <CartToast message={toastMessage} onDismiss={dismissToast} />
+        </div>
+      </SavedRecipesProvider>
     </CartProvider>
   );
 }

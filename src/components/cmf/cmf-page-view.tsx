@@ -109,9 +109,10 @@ function CmfBlockView({
       return (
         <CmfCarousel>
           {block.items.map((item, index) => (
+            // A one-column grid stretches the card to the row's height, so the cards line up.
             <div
               key={itemKey(item, index)}
-              className={`flex-none snap-start ${cmfItemWidth(item, block.density, row)}`}
+              className={`grid flex-none snap-start grid-cols-1 ${cmfItemWidth(item, block.density, row)}`}
             >
               <CmfItemView item={item} tokens={tokens} />
             </div>

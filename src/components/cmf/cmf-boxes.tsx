@@ -130,7 +130,7 @@ export function CmfPersonalPromotionsBox({
         {box.items.map((item, index) => (
           <div
             key={`${item.type}-${index}`}
-            className={`flex-none snap-start ${cmfItemWidth(item, null, row)}`}
+            className={`grid flex-none snap-start grid-cols-1 ${cmfItemWidth(item, null, row)}`}
           >
             <CmfItemView item={item} tokens={tokens} />
           </div>
