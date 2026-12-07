@@ -19,6 +19,7 @@ import {
 import type { ReactNode } from "react";
 
 import { writeCartBadgeCache } from "@/hooks/use-cart-badge-cache";
+import { loadCart } from "@/lib/cart/load-cart";
 import { createMutationQueue } from "@/lib/cart/mutation-queue";
 import type { BundleProgress, BundleThreshold, CartData } from "@/lib/core/types";
 
@@ -186,27 +187,22 @@ export function CartProvider({ children, showToast }: CartProviderProps) {
     });
   }, [rollbackProduct, reconcileFromServer]);
 
-  // Initial cart fetch.
+  // Initial cart fetch, shared with the header's badge refresh (see loadCart).
   useEffect(() => {
-    const controller = new AbortController();
+    let isMounted = true;
 
-    fetch("/api/cart", { signal: controller.signal })
-      .then((res) => res.json())
-      .then((data: CartData) => {
-        if ("error" in data) {
-          setIsLoading(false);
-          return;
-        }
-        reconcileFromServer(data);
+    loadCart()
+      .then((data) => {
+        if (!isMounted) return;
+        if (!("error" in data)) reconcileFromServer(data);
         setIsLoading(false);
       })
-      .catch((err) => {
-        if (err instanceof DOMException && err.name === "AbortError") return;
-        setIsLoading(false);
+      .catch(() => {
+        if (isMounted) setIsLoading(false);
       });
 
     return () => {
-      controller.abort();
+      isMounted = false;
     };
   }, [reconcileFromServer]);
 

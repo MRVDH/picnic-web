@@ -10,6 +10,7 @@ import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import { useTranslations } from "@/contexts/country-context";
 import { writeCartBadgeCache } from "@/hooks/use-cart-badge-cache";
 import { usePageTitle } from "@/hooks/use-page-title";
+import { loadCart } from "@/lib/cart/load-cart";
 import { createMutationQueue } from "@/lib/cart/mutation-queue";
 import { TOKEN_EXPIRED_MESSAGE, TOKEN_EXPIRED_REDIRECT } from "@/lib/core/constants";
 import type { ApiErrorResponse, CartData, CartItem, CheaperAlternative } from "@/lib/core/types";
@@ -22,8 +23,7 @@ type CartPageState =
 
 async function fetchCart(loadErrorMessage: string): Promise<CartPageState> {
   try {
-    const response = await fetch("/api/cart");
-    const data: CartData | ApiErrorResponse = await response.json();
+    const data = await loadCart();
 
     if ("error" in data) {
       if ("code" in data && data.code === "TOKEN_EXPIRED") {
