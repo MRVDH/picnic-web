@@ -19,6 +19,7 @@ import {
 import type { ReactNode } from "react";
 
 import { writeCartBadgeCache } from "@/hooks/use-cart-badge-cache";
+import { loadCart } from "@/lib/cart/load-cart";
 import { createMutationQueue } from "@/lib/cart/mutation-queue";
 import type { BundleProgress, BundleThreshold, CartData } from "@/lib/core/types";
 
@@ -51,6 +52,13 @@ type CartContextValue = {
   registerBundleData: (productId: string, thresholds: BundleThreshold[]) => void;
   /** Re-fetch /api/cart and reconcile state. Used after bulk operations like recipe add. */
   refresh: () => void;
+  /**
+   * The cart's delivery slot line: the chosen slot, or the prompt to choose one ("Kies je
+   * bezorgmoment"). `null` until the cart is loaded.
+   */
+  deliverySlot: { text: string; isExplicit: boolean } | null;
+  /** Reconcile with a cart the server returned, e.g. after choosing a delivery slot. */
+  applyCart: (cart: CartData) => void;
 };
 
 const CartContext = createContext<CartContextValue | null>(null);
@@ -113,6 +121,7 @@ export function CartProvider({ children, showToast }: CartProviderProps) {
   const [totalCount, setTotalCount] = useState(0);
   const [bundleData, setBundleData] = useState<Map<string, BundleThreshold[]>>(new Map());
   const [isLoading, setIsLoading] = useState(true);
+  const [deliverySlot, setDeliverySlot] = useState<CartContextValue["deliverySlot"]>(null);
 
   // Track the last server-confirmed quantities for rollback.
   const confirmedRef = useRef<Map<string, number>>(new Map());
@@ -140,6 +149,10 @@ export function CartProvider({ children, showToast }: CartProviderProps) {
     setQuantities(newQuantities);
     setTotalPrice(cart.totalPrice);
     setTotalCount(cart.totalCount);
+    setDeliverySlot({
+      text: cart.deliveryBannerText,
+      isExplicit: cart.selectedSlot?.isExplicitSelection ?? false,
+    });
   }, []);
 
   // Rollback to last confirmed state for a specific product.
@@ -174,27 +187,22 @@ export function CartProvider({ children, showToast }: CartProviderProps) {
     });
   }, [rollbackProduct, reconcileFromServer]);
 
-  // Initial cart fetch.
+  // Initial cart fetch, shared with the header's badge refresh (see loadCart).
   useEffect(() => {
-    const controller = new AbortController();
+    let isMounted = true;
 
-    fetch("/api/cart", { signal: controller.signal })
-      .then((res) => res.json())
-      .then((data: CartData) => {
-        if ("error" in data) {
-          setIsLoading(false);
-          return;
-        }
-        reconcileFromServer(data);
+    loadCart()
+      .then((data) => {
+        if (!isMounted) return;
+        if (!("error" in data)) reconcileFromServer(data);
         setIsLoading(false);
       })
-      .catch((err) => {
-        if (err instanceof DOMException && err.name === "AbortError") return;
-        setIsLoading(false);
+      .catch(() => {
+        if (isMounted) setIsLoading(false);
       });
 
     return () => {
-      controller.abort();
+      isMounted = false;
     };
   }, [reconcileFromServer]);
 
@@ -284,6 +292,8 @@ export function CartProvider({ children, showToast }: CartProviderProps) {
       getBundleProgress,
       registerBundleData,
       refresh,
+      deliverySlot,
+      applyCart: reconcileFromServer,
     }),
     [
       quantities,
@@ -297,6 +307,8 @@ export function CartProvider({ children, showToast }: CartProviderProps) {
       getBundleProgress,
       registerBundleData,
       refresh,
+      deliverySlot,
+      reconcileFromServer,
     ]
   );
 

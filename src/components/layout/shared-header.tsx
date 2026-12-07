@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -12,7 +12,8 @@ import { SectionNavBar } from "@/components/layout/section-nav-bar";
 import { useTranslations } from "@/contexts/country-context";
 import { useHeaderSections } from "@/contexts/header-sections-context";
 import { useCartBadgeCache, writeCartBadgeCache } from "@/hooks/use-cart-badge-cache";
-import type { ApiErrorResponse, CartData } from "@/lib/core/types";
+import { useResizeObserver } from "@/hooks/use-resize-observer";
+import { loadCart } from "@/lib/cart/load-cart";
 
 /**
  * Header and mobile tab bar for all authenticated pages. Rendered once by the
@@ -25,6 +26,8 @@ import type { ApiErrorResponse, CartData } from "@/lib/core/types";
  * localStorage): CartProvider and the cart page write to it whenever their
  * totals change, and this header refreshes it from /api/cart on every route
  * change so pages without a cart context (checkout, deliveries) stay current.
+ * That refresh goes through `loadCart`, so on a page that loads the cart itself
+ * the header shares the page's request instead of sending a second one.
  * The badge is hidden until a total is known or when the cart is empty.
  */
 export function SharedHeader() {
@@ -35,19 +38,20 @@ export function SharedHeader() {
   const [accountOpen, setAccountOpen] = useState(false);
 
   useEffect(() => {
-    const controller = new AbortController();
+    let isCurrent = true;
 
-    fetch("/api/cart", { signal: controller.signal })
-      .then((res) => res.json())
-      .then((data: CartData | ApiErrorResponse) => {
-        if ("error" in data) return;
+    loadCart()
+      .then((data) => {
+        if (!isCurrent || "error" in data) return;
         writeCartBadgeCache({ totalPrice: data.totalPrice, totalCount: data.totalCount });
       })
       .catch(() => {
-        // Aborted or failed: the badge keeps showing the last known total.
+        // Failed: the badge keeps showing the last known total.
       });
 
-    return () => controller.abort();
+    return () => {
+      isCurrent = false;
+    };
   }, [pathname]);
 
   const cachedBadge = useCartBadgeCache();
@@ -57,16 +61,11 @@ export function SharedHeader() {
 
   // Publish the header's own height so sticky page content can offset by it
   // instead of hardcoding a value that the padding and font metrics decide.
-  useEffect(() => {
-    const header = headerRef.current;
-    if (!header) return;
-    const publish = () =>
-      document.documentElement.style.setProperty("--header-height", `${header.offsetHeight}px`);
-    publish();
-    const observer = new ResizeObserver(publish);
-    observer.observe(header);
-    return () => observer.disconnect();
+  const publishHeaderHeight = useCallback(() => {
+    const height = headerRef.current?.offsetHeight ?? 0;
+    document.documentElement.style.setProperty("--header-height", `${height}px`);
   }, []);
+  useResizeObserver(headerRef, publishHeaderHeight);
 
   return (
     <>

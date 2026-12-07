@@ -57,6 +57,8 @@ describe("GET /api/cookbook", () => {
           name: "Linsensuppe",
           imageId: `img-${"a".repeat(24)}`,
           cookingTimeMinutes: null,
+          subtitle: null,
+          tags: [],
         },
       ],
       categories: [{ id: `category:${CATEGORY_ID}`, name: "Thermomix" }],
@@ -85,6 +87,8 @@ describe("GET /api/cookbook", () => {
           name: "Penne Arrabbiata",
           imageId: `img-${"b".repeat(24)}`,
           cookingTimeMinutes: 20,
+          subtitle: null,
+          tags: ["20 Min."],
         },
       ],
     });

@@ -3,9 +3,15 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   async redirects() {
     return [
-      // Search is the landing page for now (the Ontdek home at /discover is still a TODO).
-      // Query params such as ?q= are carried along, which keeps old search links working.
-      { source: "/", destination: "/search", permanent: false },
+      // Old search links (/?q=melk) go to search, with the query carried along.
+      {
+        source: "/",
+        has: [{ type: "query", key: "q" }],
+        destination: "/search",
+        permanent: false,
+      },
+      // Ontdek, the home page, is at /; /discover leads there too.
+      { source: "/discover", destination: "/", permanent: false },
     ];
   },
 };

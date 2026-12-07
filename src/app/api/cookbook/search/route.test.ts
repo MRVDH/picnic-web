@@ -54,7 +54,7 @@ describe("GET /api/cookbook/search", () => {
     expect(requested).toEqual([]);
   });
 
-  it("returns the matching recipes with their cooking time", async () => {
+  it("returns the matching recipes with their tags and cooking time", async () => {
     stubPicnicPages({
       [searchPageId("curry")]: searchResults([
         recipeTile({ id: "a".repeat(24), name: "Gemüsecurry", tags: ["25 min", "Vegan"] }),
@@ -73,18 +73,24 @@ describe("GET /api/cookbook/search", () => {
           name: "Gemüsecurry",
           imageId: `img-${"a".repeat(24)}`,
           cookingTimeMinutes: 25,
+          subtitle: null,
+          tags: ["25 min", "Vegan"],
         },
         {
           id: "b".repeat(24),
           name: "Linsencurry",
           imageId: `img-${"b".repeat(24)}`,
           cookingTimeMinutes: 40,
+          subtitle: null,
+          tags: ["Vegan", "15 + 25 min"],
         },
         {
           id: "c".repeat(24),
           name: "Curry-Eintopf",
           imageId: `img-${"c".repeat(24)}`,
           cookingTimeMinutes: 70,
+          subtitle: null,
+          tags: ["1 Std 10 min"],
         },
       ],
     });

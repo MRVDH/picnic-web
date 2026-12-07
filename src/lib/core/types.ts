@@ -2,6 +2,7 @@
 // These are our own domain types, decoupled from the upstream picnic-api types.
 import type PicnicClient from "picnic-api";
 
+import type { CmfPage } from "@/lib/cmf/cmf-page-types";
 import type { SelectedSlotData } from "@/lib/core/delivery-slot-types";
 import type { RscPageModel } from "@/lib/rsc/rsc-page-types";
 
@@ -194,6 +195,11 @@ export type CategoryProductsApiResponse = {
    * Fusion page; render it with RscPageView. `products` and `sections` are empty then.
    */
   rscPage?: RscPageModel;
+  /**
+   * Set instead of `rscPage` when the RSC page is a CMF page (most theme
+   * pages); render it with CmfPageView.
+   */
+  cmfPage?: CmfPage;
 };
 
 /** A promotion on several products, shown as a card on the promotions page. */
@@ -574,6 +580,10 @@ export type RecipeItem = {
   name: string;
   imageId: string | null;
   cookingTimeMinutes: number | null;
+  /** The line below the name, e.g. "met paratha". */
+  subtitle?: string | null;
+  /** The tags below the name, e.g. "20 min" and "Vegan"; shown instead of the cooking time. */
+  tags?: string[];
 };
 
 export type RecipeCategory = {

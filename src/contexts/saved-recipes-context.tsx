@@ -28,6 +28,8 @@ type SavedRecipesContextValue = {
   isSaved: (recipeId: string) => boolean;
   /** Flip the saved state, optimistically. */
   toggleSaved: (recipeId: string) => void;
+  /** Load the saved list, once; a heart calls it when it shows, so pages without recipes don't. */
+  loadSaved: () => void;
 };
 
 const SavedRecipesContext = createContext<SavedRecipesContextValue | null>(null);
@@ -68,9 +70,13 @@ export function SavedRecipesProvider({ children, showToast }: SavedRecipesProvid
     errorMessageRef.current = t.recipeSaveError;
   }, [showToast, t.recipeSaveError]);
 
-  // Load the saved list once. A failure leaves every heart unsaved but still
-  // toggleable, so a broken read degrades instead of disabling the feature.
+  // Load the saved list once a heart asks for it. A failure leaves every heart
+  // unsaved but still toggleable, so a broken read degrades instead of
+  // disabling the feature.
+  const [isLoadWanted, setIsLoadWanted] = useState(false);
+  const loadSaved = useCallback(() => setIsLoadWanted(true), []);
   useEffect(() => {
+    if (!isLoadWanted) return;
     const controller = new AbortController();
 
     fetch("/api/recipe/saved", { signal: controller.signal })
@@ -88,7 +94,7 @@ export function SavedRecipesProvider({ children, showToast }: SavedRecipesProvid
       .catch(() => {});
 
     return () => controller.abort();
-  }, []);
+  }, [isLoadWanted]);
 
   const queueRef = useRef<ReturnType<typeof createMutationQueue<boolean>> | null>(null);
 
@@ -147,8 +153,9 @@ export function SavedRecipesProvider({ children, showToast }: SavedRecipesProvid
     () => ({
       isSaved: (recipeId: string) => savedIds.has(recipeId),
       toggleSaved,
+      loadSaved,
     }),
-    [savedIds, toggleSaved]
+    [savedIds, toggleSaved, loadSaved]
   );
 
   return <SavedRecipesContext.Provider value={value}>{children}</SavedRecipesContext.Provider>;

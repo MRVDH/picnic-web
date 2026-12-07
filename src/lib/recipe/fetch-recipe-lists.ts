@@ -7,10 +7,10 @@ import { RECIPE_PAGE_CONCURRENCY } from "@/lib/core/constants";
 import { cachedCall } from "@/lib/core/page-cache";
 import { type PicnicClientInstance, getFusionPage } from "@/lib/core/picnic-client";
 import type { CountryCode, RecipeCategory, RecipeItem } from "@/lib/core/types";
+import { mapRecipe } from "@/lib/recipe/map-recipe";
 import { parseRecipeTiles } from "@/lib/recipe/parse-recipe-pages";
 import { findRecipeCattreePage } from "@/lib/recipe/recipe-cattree-pages";
 
-type RecipeSummary = PicnicClient.Types.recipe.RecipeSummary;
 type RecipeCategoryLink = PicnicClient.Types.recipe.RecipeCategoryLink;
 
 /** The web's id for the saved recipes list. */
@@ -29,15 +29,6 @@ function categoryKey(link: RecipeCategoryLink, countryCode: CountryCode): string
   const cattreePage =
     countryCode === "DE" && link.type === "category" ? findRecipeCattreePage(link.name) : null;
   return cattreePage ? `legacy:${cattreePage}` : `${link.type}:${link.id}`;
-}
-
-function mapRecipe(recipe: RecipeSummary): RecipeItem {
-  return {
-    id: recipe.id,
-    name: recipe.name,
-    imageId: recipe.imageId,
-    cookingTimeMinutes: recipe.cookingTimeMinutes,
-  };
 }
 
 /** Each recipe once, in order. */

@@ -1,11 +1,13 @@
 /**
- * Outline icons for the app navigation, drawn at 24x24 with the same stroke
- * style as the rest of the UI. Each takes an optional className for sizing.
+ * Outline icons for the app navigation and the chevrons used across the UI,
+ * drawn at 24x24 with the same stroke style as the rest of the UI. Each takes
+ * an optional className for sizing and a stroke width for weight.
  */
-type IconProps = { className?: string };
+type IconProps = { className?: string; strokeWidth?: number };
 
 function OutlineIcon({
   className = "h-6 w-6",
+  strokeWidth = 1.75,
   children,
 }: IconProps & { children: React.ReactNode }) {
   return (
@@ -13,7 +15,7 @@ function OutlineIcon({
       className={className}
       fill="none"
       viewBox="0 0 24 24"
-      strokeWidth={1.75}
+      strokeWidth={strokeWidth}
       stroke="currentColor"
       aria-hidden="true"
     >
@@ -109,6 +111,22 @@ export function ChevronRightIcon(props: IconProps) {
   return (
     <OutlineIcon {...props}>
       <path strokeLinecap="round" strokeLinejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" />
+    </OutlineIcon>
+  );
+}
+
+export function ChevronLeftIcon(props: IconProps) {
+  return (
+    <OutlineIcon {...props}>
+      <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" />
+    </OutlineIcon>
+  );
+}
+
+export function ChevronDownIcon(props: IconProps) {
+  return (
+    <OutlineIcon {...props}>
+      <path strokeLinecap="round" strokeLinejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
     </OutlineIcon>
   );
 }

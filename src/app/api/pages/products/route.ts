@@ -12,7 +12,8 @@ import { mapProductSections } from "@/lib/product/map-product-tile";
  * Fetches a page that lists products by its full page ID (as extracted
  * from a deep-link target), such as theme pages and shop pages, with
  * picnic-api's catalog.getProductPage. Pages Picnic serves as React Server
- * Components come back as `rscPage` instead, for the RSC renderer.
+ * Components come back as `rscPage` instead, for the RSC renderer, and CMF
+ * pages (most theme pages) also as `cmfPage`, for the CMF renderer.
  */
 export async function GET(
   request: NextRequest
@@ -38,7 +39,13 @@ export async function GET(
     const client = buildPicnicClient(token, countryCode);
     const page = await client.catalog.getProductPage(pageId);
     if (page.format === "rsc") {
-      return NextResponse.json({ title: null, products: [], sections: [], rscPage: page.content });
+      return NextResponse.json({
+        title: null,
+        products: [],
+        sections: [],
+        // A CMF page is read into its sections; other RSC pages render from their components.
+        ...(page.cmf ? { cmfPage: page.cmf } : { rscPage: page.content }),
+      });
     }
     // Rows without a header render without one; a page without any header lists its products flat.
     const { products, sections } = mapProductSections(page.sections);

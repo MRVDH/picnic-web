@@ -49,10 +49,17 @@ export function RecipeCard({ recipe }: RecipeCardProps) {
             {recipe.name}
           </h3>
 
-          {recipe.cookingTimeMinutes !== null && (
-            <p className="text-text-muted text-xs">
-              {recipe.cookingTimeMinutes} {t.cookingTimeMinutes}
-            </p>
+          {recipe.subtitle && (
+            <p className="text-text-dark line-clamp-1 text-xs">{recipe.subtitle}</p>
+          )}
+          {recipe.tags && recipe.tags.length > 0 ? (
+            <p className="text-text-muted text-xs">{recipe.tags.join(" • ")}</p>
+          ) : (
+            recipe.cookingTimeMinutes !== null && (
+              <p className="text-text-muted text-xs">
+                {recipe.cookingTimeMinutes} {t.cookingTimeMinutes}
+              </p>
+            )
           )}
         </div>
       </Link>

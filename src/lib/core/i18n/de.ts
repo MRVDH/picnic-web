@@ -260,14 +260,20 @@ export const de = {
   accountFaq: "Häufige Fragen",
   comingSoon: "Demnächst",
 
-  // Discover placeholder
+  // Discover (the home page)
   discoverTitle: "Entdecken",
+  discoverLoadError: "Entdecken konnte nicht geladen werden.",
+  personalPromotionsRemaining: "Wähle noch {count} persönliche Angebote",
+  carouselPrevious: "Zurück",
+  carouselNext: "Weiter",
+  seeAll: "Alle ansehen",
+  showAll: "Alle anzeigen",
+  showLess: "Weniger anzeigen",
 
   // Favorites
   favoritesTitle: "Favoriten",
   favoritesLoadError: "Favoriten konnten nicht geladen werden.",
   favoritesEmpty: "Noch keine Favoriten. Produkte, die du bestellst, erscheinen hier.",
-  favoritesShowAll: "Alle anzeigen",
 
   // Promotions
   promotionsTitle: "Angebote",

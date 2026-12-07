@@ -60,18 +60,24 @@ describe("fetchRecipeOverview", () => {
         name: "Linsensuppe",
         imageId: `img-${"a".repeat(24)}`,
         cookingTimeMinutes: 20,
+        subtitle: null,
+        tags: ["20 min"],
       },
       {
         id: "b".repeat(24),
         name: "Ofengemüse",
         imageId: `img-${"b".repeat(24)}`,
         cookingTimeMinutes: null,
+        subtitle: null,
+        tags: [],
       },
       {
         id: "c".repeat(24),
         name: "Pilzrisotto",
         imageId: `img-${"c".repeat(24)}`,
         cookingTimeMinutes: 70,
+        subtitle: null,
+        tags: ["1 Std 10 min"],
       },
     ]);
   });
@@ -165,6 +171,8 @@ describe("fetchSavedRecipes", () => {
         name: "Gemüsecurry",
         imageId: `img-${"d".repeat(24)}`,
         cookingTimeMinutes: 35,
+        subtitle: null,
+        tags: ["35 min"],
       },
     ]);
   });
@@ -174,11 +182,13 @@ describe("fetchCategoryRecipes", () => {
   const PASTA = "9a8ef2b5-0000-4000-8000-000000000001";
   const FESTMAHL = "75d966f3-0000-4000-8000-000000000002";
   const PLAETZCHEN = "efe6af78-0000-4000-8000-000000000003";
-  const item = (id: string, name: string, minutes: number | null) => ({
+  const item = (id: string, name: string, minutes: number | null, tags: string[] = []) => ({
     id,
     name,
     imageId: `img-${id}`,
     cookingTimeMinutes: minutes,
+    subtitle: null,
+    tags,
   });
 
   // Picnic DE serves meals-category-page as a Fusion shell; the recipes are on its content page.
@@ -191,8 +201,8 @@ describe("fetchCategoryRecipes", () => {
     );
 
     expect(await fetchCategoryRecipes(client(), `category:${PASTA}`)).toEqual([
-      item("e".repeat(24), "Gnocchi mit Käsesoße", 20),
-      item("f".repeat(24), "Lasagne", 50),
+      item("e".repeat(24), "Gnocchi mit Käsesoße", 20, ["20 Min.", "Kids-Hit"]),
+      item("f".repeat(24), "Lasagne", 50, ["50 Min."]),
     ]);
   });
 
@@ -223,9 +233,9 @@ describe("fetchCategoryRecipes", () => {
     });
 
     expect(await fetchCategoryRecipes(client(), "group:Weihnachten")).toEqual([
-      item("1".repeat(24), "Gänsebraten", 70),
+      item("1".repeat(24), "Gänsebraten", 70, ["1 Std 10 min"]),
       item("2".repeat(24), "Rotkohl", null),
-      item("3".repeat(24), "Vanillekipferl", 45),
+      item("3".repeat(24), "Vanillekipferl", 45, ["45 Min."]),
     ]);
   });
 

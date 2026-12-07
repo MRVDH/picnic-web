@@ -1,6 +1,6 @@
 "use client";
 
-import type { MouseEvent } from "react";
+import { type MouseEvent, useEffect } from "react";
 
 import { useTranslations } from "@/contexts/country-context";
 import { useSavedRecipes } from "@/contexts/saved-recipes-context";
@@ -20,8 +20,10 @@ type FavoriteButtonProps = {
  */
 export function FavoriteButton({ recipeId, className = "" }: FavoriteButtonProps) {
   const t = useTranslations();
-  const { isSaved, toggleSaved } = useSavedRecipes();
+  const { isSaved, toggleSaved, loadSaved } = useSavedRecipes();
   const saved = isSaved(recipeId);
+  // A heart on screen needs the saved list; the provider loads it once.
+  useEffect(() => loadSaved(), [loadSaved]);
 
   function handleClick(event: MouseEvent<HTMLButtonElement>) {
     event.preventDefault();

@@ -264,14 +264,20 @@ export const nl = {
   accountFaq: "Veelgestelde vragen",
   comingSoon: "Binnenkort",
 
-  // Discover placeholder
+  // Discover (the home page)
   discoverTitle: "Ontdek",
+  discoverLoadError: "Ontdek kon niet worden geladen.",
+  personalPromotionsRemaining: "Kies nog {count} persoonlijke acties",
+  carouselPrevious: "Vorige",
+  carouselNext: "Volgende",
+  seeAll: "Bekijk alles",
+  showAll: "Toon alles",
+  showLess: "Toon minder",
 
   // Favorites
   favoritesTitle: "Favorieten",
   favoritesLoadError: "Favorieten konden niet worden geladen.",
   favoritesEmpty: "Nog geen favorieten. Producten die je bestelt verschijnen hier.",
-  favoritesShowAll: "Toon alles",
 
   // Promotions
   promotionsTitle: "Aanbiedingen",

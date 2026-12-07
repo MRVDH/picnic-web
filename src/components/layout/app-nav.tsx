@@ -37,7 +37,7 @@ function buildNavItems(t: Translations): NavItem[] {
   return [
     {
       key: "discover",
-      href: "/discover",
+      href: "/",
       label: t.navDiscover,
       Icon: StoreIcon,
       activePrefixes: [],

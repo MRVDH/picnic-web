@@ -1,0 +1,133 @@
+"use client";
+
+import Image from "next/image";
+
+import { CmfGridRow, type CmfRowWidth } from "@/components/cmf/cmf-grid-row";
+import { resolveColor } from "@/components/rsc/rsc-render-context";
+import { MaybeLink } from "@/components/ui/maybe-link";
+import { useCountryCode, useTranslations } from "@/contexts/country-context";
+import type {
+  CmfLoyaltyTracker,
+  CmfPersonalPromotions,
+  CmfSectionTitle,
+} from "@/lib/cmf/cmf-page-types";
+import { resolveDeepLinkRoute } from "@/lib/core/deep-link-route";
+import { buildImageUrl } from "@/lib/core/image-url";
+
+/**
+ * Colors of the app's loyalty card. Its background image can't be loaded from
+ * the image CDN, so the card shows the light blue it sits on.
+ */
+const LOYALTY_BACKGROUND_TOKEN = "BLUE6";
+const LOYALTY_HIGHLIGHT_TOKEN = "ORANGE4";
+const LOYALTY_FOOTER_TOKEN = "GREY1";
+/** The circle around the number of personal promotions left to pick. */
+const PROMOTIONS_COUNTER_TOKEN = "GREEN8";
+
+/** The loyalty points card ("Spaaractie"); it opens the page of the section title above it. */
+export function CmfLoyaltyCard({
+  tracker,
+  title,
+  tokens,
+}: {
+  tracker: CmfLoyaltyTracker;
+  title: CmfSectionTitle | null;
+  tokens: Record<string, string>;
+}) {
+  const countryCode = useCountryCode();
+  const href = title?.deeplink ? resolveDeepLinkRoute(title.deeplink, title.text) : null;
+  const content = (
+    <>
+      <div
+        className="flex-1 px-6 py-5"
+        style={{ backgroundColor: resolveColor(tokens, LOYALTY_BACKGROUND_TOKEN) }}
+      >
+        <p className="text-foreground text-2xl font-semibold">
+          {tracker.headline.prefix}{" "}
+          <span style={{ color: resolveColor(tokens, LOYALTY_HIGHLIGHT_TOKEN) }}>
+            {tracker.headline.highlight}
+          </span>
+        </p>
+        {tracker.points !== null && (
+          <p className="text-foreground mt-3 flex items-center gap-2 text-lg">
+            {tracker.pointsLabel.prefix}
+            <span
+              className="rounded-full px-2.5 py-0.5 font-bold text-white"
+              style={{ backgroundColor: resolveColor(tokens, LOYALTY_HIGHLIGHT_TOKEN) }}
+            >
+              {tracker.points}
+            </span>
+            {tracker.pointsLabel.suffix}
+          </p>
+        )}
+      </div>
+      {tracker.footer && (
+        <div
+          className="text-foreground flex items-center gap-2 px-6 py-3 text-base"
+          style={{ backgroundColor: resolveColor(tokens, LOYALTY_FOOTER_TOKEN) }}
+        >
+          {tracker.footer.iconImageId && (
+            <Image
+              src={buildImageUrl(tracker.footer.iconImageId, countryCode)}
+              alt=""
+              width={20}
+              height={20}
+              unoptimized
+            />
+          )}
+          {tracker.footer.message}
+        </div>
+      )}
+    </>
+  );
+
+  return (
+    <MaybeLink
+      href={href}
+      className="flex h-full flex-col overflow-hidden rounded-2xl"
+      hoverClassName="transition-opacity hover:opacity-90"
+    >
+      {content}
+    </MaybeLink>
+  );
+}
+
+/**
+ * The personal promotions to pick from ("Keuzekorting"): the title, how many
+ * are left to pick and a row of the promoted products. Picking one is left to
+ * the app.
+ */
+export function CmfPersonalPromotionsBox({
+  box,
+  row,
+  tokens,
+}: {
+  box: CmfPersonalPromotions;
+  row: CmfRowWidth;
+  tokens: Record<string, string>;
+}) {
+  const t = useTranslations();
+  const [before, after = ""] = t.personalPromotionsRemaining.split("{count}");
+  const title = {
+    text: box.title,
+    deeplink: box.deeplink,
+    label: null,
+    laurel: null,
+    large: false,
+  };
+
+  const remaining = box.remaining !== null && (
+    <p className="text-foreground -mt-2 mb-3 flex items-center gap-1.5 text-lg">
+      {before.trim()}
+      <span
+        className="inline-flex h-8 min-w-8 items-center justify-center rounded-full px-2 font-bold text-white"
+        style={{ backgroundColor: resolveColor(tokens, PROMOTIONS_COUNTER_TOKEN) }}
+      >
+        {box.remaining}
+      </span>
+      {after.trim()}
+    </p>
+  );
+
+  return <CmfGridRow items={box.items} tokens={tokens} row={row} title={title} intro={remaining} />;
+}

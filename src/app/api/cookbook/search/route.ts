@@ -3,7 +3,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { isApiAuthError } from "@/lib/core/api-error";
 import { readAuthToken, readCountryCode } from "@/lib/core/auth";
 import { buildPicnicClient } from "@/lib/core/picnic-client";
-import type { ApiErrorResponse, CookbookApiResponse, RecipeItem } from "@/lib/core/types";
+import type { ApiErrorResponse, CookbookApiResponse } from "@/lib/core/types";
+import { mapRecipe } from "@/lib/recipe/map-recipe";
 
 export async function GET(
   request: NextRequest
@@ -26,13 +27,7 @@ export async function GET(
   try {
     const client = buildPicnicClient(token, countryCode);
     const results = await client.catalog.getSearchResults(q, { context: "MEALS" });
-    const recipes: RecipeItem[] = results.recipes.map((recipe) => ({
-      id: recipe.id,
-      name: recipe.name,
-      imageId: recipe.imageId,
-      cookingTimeMinutes: recipe.cookingTimeMinutes,
-    }));
-    return NextResponse.json({ categories: [], recipes });
+    return NextResponse.json({ categories: [], recipes: results.recipes.map(mapRecipe) });
   } catch (error) {
     if (isApiAuthError(error)) {
       return NextResponse.json(
