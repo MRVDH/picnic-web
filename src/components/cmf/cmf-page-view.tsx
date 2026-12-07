@@ -12,7 +12,13 @@ import {
 } from "@/components/cmf/cmf-items";
 import { CMF_PRODUCT_GRIDS, CmfProductRows, isProductRow } from "@/components/cmf/cmf-product-rows";
 import { CmfSectionHeader } from "@/components/cmf/cmf-section-header";
-import type { CmfBlock, CmfItem, CmfPage, CmfSection } from "@/lib/cmf/cmf-page-types";
+import type {
+  CmfBlock,
+  CmfItem,
+  CmfPage,
+  CmfSection,
+  CmfSectionTitle,
+} from "@/lib/cmf/cmf-page-types";
 import { resolveDeepLinkRoute } from "@/lib/core/deep-link-route";
 
 /**
@@ -79,14 +85,23 @@ function CmfSectionView({
   const titleHref = section.title?.deeplink
     ? resolveDeepLinkRoute(section.title.deeplink, section.title.text)
     : null;
+  // A row of products right under the title shows the title itself, with its button at the right.
+  const [first] = section.blocks;
+  const titleInRow = first?.type === "carousel" && isProductRow(first.items);
   return (
     // min-w-0: in the grid of two boxes, the carousel inside must not widen its column.
     <section className="min-w-0">
-      {section.title && <CmfSectionHeader title={section.title} tokens={tokens} />}
+      {section.title && !titleInRow && <CmfSectionHeader title={section.title} tokens={tokens} />}
       <div className="flex flex-col gap-4">
         {section.blocks.map((block, index) => (
           <Fragment key={"id" in block && block.id ? block.id : `${block.type}-${index}`}>
-            <CmfBlockView block={block} tokens={tokens} row={row} titleHref={titleHref} />
+            <CmfBlockView
+              block={block}
+              tokens={tokens}
+              row={row}
+              title={titleInRow && index === 0 ? section.title : null}
+              titleHref={titleHref}
+            />
           </Fragment>
         ))}
       </div>
@@ -98,17 +113,20 @@ function CmfBlockView({
   block,
   tokens,
   row,
+  title,
   titleHref,
 }: {
   block: CmfBlock;
   tokens: Record<string, string>;
   row: CmfRowWidth;
+  /** The section title, for a row of products that shows it. */
+  title: CmfSectionTitle | null;
   titleHref: string | null;
 }) {
   switch (block.type) {
     case "carousel":
       if (isProductRow(block.items)) {
-        return <CmfProductRows items={block.items} tokens={tokens} row={row} />;
+        return <CmfProductRows items={block.items} tokens={tokens} row={row} title={title} />;
       }
       return (
         <CmfCarousel>

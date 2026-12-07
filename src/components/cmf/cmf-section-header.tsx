@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 import Link from "next/link";
 
 import { resolveColor } from "@/components/rsc/rsc-render-context";
@@ -11,14 +13,17 @@ const PROMO_TEXT_TOKEN = "Foreground/Brand/fg-promo";
 
 /**
  * A section title like the app's: the text, an optional promo label before it
- * and laurel word after it, and a chevron when it opens a page.
+ * and laurel word after it, and a chevron when it opens a page. An action, such
+ * as the button that opens a row of products, sits at the right.
  */
 export function CmfSectionHeader({
   title,
   tokens,
+  action,
 }: {
   title: CmfSectionTitle;
   tokens: Record<string, string>;
+  action?: ReactNode;
 }) {
   const href = title.deeplink ? resolveDeepLinkRoute(title.deeplink, title.text) : null;
   const content = (
@@ -42,12 +47,17 @@ export function CmfSectionHeader({
     </h2>
   );
 
-  return href ? (
-    <Link href={href} className="mb-3 inline-block hover:opacity-80">
-      {content}
-    </Link>
-  ) : (
-    <div className="mb-3">{content}</div>
+  return (
+    <div className="mb-3 flex items-center justify-between gap-4">
+      {href ? (
+        <Link href={href} className="min-w-0 hover:opacity-80">
+          {content}
+        </Link>
+      ) : (
+        <div className="min-w-0">{content}</div>
+      )}
+      {action}
+    </div>
   );
 }
 

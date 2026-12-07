@@ -1,10 +1,11 @@
 "use client";
 
-import { type RefObject, useLayoutEffect, useRef, useState } from "react";
+import { type ReactNode, type RefObject, useLayoutEffect, useRef, useState } from "react";
 
 import { CmfItemView, type CmfRowWidth } from "@/components/cmf/cmf-items";
+import { CmfSectionHeader } from "@/components/cmf/cmf-section-header";
 import { useTranslations } from "@/contexts/country-context";
-import type { CmfItem } from "@/lib/cmf/cmf-page-types";
+import type { CmfItem, CmfSectionTitle } from "@/lib/cmf/cmf-page-types";
 
 /**
  * The product grid per row width: about 7 products on a wide screen, 3 in a
@@ -20,64 +21,111 @@ export const isProductRow = (items: CmfItem[]): boolean =>
   items.some((item) => item.type === "product") &&
   items.every((item) => item.type === "product" || item.type === "more");
 
+/** The room around the grid inside its clipping box, so the cards' shadows show. */
+const SHADOW_ROOM_PX = 4;
+
 /**
- * A row of products as one line of a grid, with a button that opens the rest
- * of the row downwards. The app shows the row as a carousel; on a wide screen
- * the grid shows more products and needs no sideways scrolling.
+ * A row of products as one line of a grid. A button at the right of the title
+ * slides the rest of the row open downwards, and closed again. The app shows
+ * the row as a carousel; on a wide screen the grid shows more products and
+ * needs no sideways scrolling.
  */
 export function CmfProductRows({
   items,
   tokens,
   row,
+  title,
+  intro,
 }: {
   items: CmfItem[];
   tokens: Record<string, string>;
   row: CmfRowWidth;
+  /** The section title, which gets the button at its right. */
+  title?: CmfSectionTitle | null;
+  /** A line between the title and the grid, e.g. the personal promotions left to pick. */
+  intro?: ReactNode;
 }) {
   const t = useTranslations();
   const gridRef = useRef<HTMLDivElement>(null);
-  const columns = useGridColumns(gridRef);
+  const layout = useGridLayout(gridRef);
   const [isOpen, setIsOpen] = useState(false);
 
-  const canOpen = columns !== null && items.length > columns;
-  const shown = canOpen && !isOpen ? items.slice(0, columns) : items;
+  const canOpen = layout !== null && items.length > layout.columns;
   const productCount = items.filter((item) => item.type === "product").length;
+  const height = canOpen ? (isOpen ? layout.height : layout.firstLineHeight) : null;
+
+  const toggle = canOpen && (
+    <button
+      type="button"
+      aria-expanded={isOpen}
+      onClick={() => setIsOpen((open) => !open)}
+      className="flex shrink-0 items-center gap-1 text-sm font-medium whitespace-nowrap text-red-600 hover:text-red-700"
+    >
+      {isOpen ? t.showLess : `${t.showAll} (${productCount})`}
+      <svg
+        className={`h-4 w-4 transition-transform duration-300 motion-reduce:transition-none ${isOpen ? "rotate-180" : ""}`}
+        fill="none"
+        viewBox="0 0 24 24"
+        strokeWidth={2.5}
+        stroke="currentColor"
+        aria-hidden="true"
+      >
+        <path strokeLinecap="round" strokeLinejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
+      </svg>
+    </button>
+  );
 
   return (
     <div>
-      <div ref={gridRef} className={CMF_PRODUCT_GRIDS[row]}>
-        {shown.map((item, index) => (
-          <CmfItemView key={`${item.type}-${index}`} item={item} tokens={tokens} />
-        ))}
-      </div>
-      {canOpen && (
-        <button
-          type="button"
-          aria-expanded={isOpen}
-          onClick={() => setIsOpen((open) => !open)}
-          className="mt-3 text-sm font-medium text-red-600 hover:text-red-700"
-        >
-          {isOpen ? t.showLess : `${t.showAll} (${productCount})`}
-        </button>
+      {title ? (
+        <CmfSectionHeader title={title} tokens={tokens} action={toggle} />
+      ) : (
+        toggle && <div className="mb-3 flex justify-end">{toggle}</div>
       )}
+      {intro}
+      <div
+        className="-m-1 overflow-hidden p-1 transition-[height] duration-300 ease-in-out motion-reduce:transition-none"
+        style={height === null ? undefined : { height: height + 2 * SHADOW_ROOM_PX }}
+      >
+        <div ref={gridRef} className={CMF_PRODUCT_GRIDS[row]}>
+          {items.map((item, index) => (
+            // The lines a closed row hides can't be reached with the keyboard.
+            <div
+              key={`${item.type}-${index}`}
+              className="grid"
+              inert={canOpen && !isOpen && index >= layout.columns}
+            >
+              <CmfItemView item={item} tokens={tokens} />
+            </div>
+          ))}
+        </div>
+      </div>
     </div>
   );
 }
 
+type GridLayout = { columns: number; firstLineHeight: number; height: number };
+
 /**
- * The number of columns the grid has at its current width, from its computed
- * template; measured before paint, so a closed row never shows its other lines.
+ * The grid's columns, the height of its first line and its full height, at its
+ * current width. Measured before paint, so a closed row never shows its other
+ * lines, and again when the grid resizes.
  */
-function useGridColumns(ref: RefObject<HTMLDivElement | null>): number | null {
-  const [columns, setColumns] = useState<number | null>(null);
+function useGridLayout(ref: RefObject<HTMLDivElement | null>): GridLayout | null {
+  const [layout, setLayout] = useState<GridLayout | null>(null);
   useLayoutEffect(() => {
     const grid = ref.current;
     if (!grid) return;
-    const measure = () => setColumns(getComputedStyle(grid).gridTemplateColumns.split(" ").length);
+    const measure = () =>
+      setLayout({
+        columns: getComputedStyle(grid).gridTemplateColumns.split(" ").length,
+        firstLineHeight: (grid.firstElementChild as HTMLElement | null)?.offsetHeight ?? 0,
+        height: grid.offsetHeight,
+      });
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(grid);
     return () => observer.disconnect();
   }, [ref]);
-  return columns;
+  return layout;
 }

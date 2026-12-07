@@ -5,7 +5,6 @@ import Link from "next/link";
 
 import type { CmfRowWidth } from "@/components/cmf/cmf-items";
 import { CmfProductRows } from "@/components/cmf/cmf-product-rows";
-import { CmfSectionHeader } from "@/components/cmf/cmf-section-header";
 import { resolveColor } from "@/components/rsc/rsc-render-context";
 import { useCountryCode, useTranslations } from "@/contexts/country-context";
 import type { CmfLoyaltyTracker, CmfPersonalPromotions } from "@/lib/cmf/cmf-page-types";
@@ -111,22 +110,20 @@ export function CmfPersonalPromotionsBox({
     large: false,
   };
 
+  const remaining = box.remaining !== null && (
+    <p className="text-foreground -mt-2 mb-3 flex items-center gap-1.5 text-lg">
+      {before.trim()}
+      <span
+        className="inline-flex h-8 min-w-8 items-center justify-center rounded-full px-2 font-bold text-white"
+        style={{ backgroundColor: resolveColor(tokens, PROMOTIONS_COUNTER_TOKEN) }}
+      >
+        {box.remaining}
+      </span>
+      {after.trim()}
+    </p>
+  );
+
   return (
-    <div>
-      <CmfSectionHeader title={title} tokens={tokens} />
-      {box.remaining !== null && (
-        <p className="text-foreground -mt-2 mb-3 flex items-center gap-1.5 text-lg">
-          {before.trim()}
-          <span
-            className="inline-flex h-8 min-w-8 items-center justify-center rounded-full px-2 font-bold text-white"
-            style={{ backgroundColor: resolveColor(tokens, PROMOTIONS_COUNTER_TOKEN) }}
-          >
-            {box.remaining}
-          </span>
-          {after.trim()}
-        </p>
-      )}
-      <CmfProductRows items={box.items} tokens={tokens} row={row} />
-    </div>
+    <CmfProductRows items={box.items} tokens={tokens} row={row} title={title} intro={remaining} />
   );
 }
