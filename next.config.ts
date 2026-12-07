@@ -10,8 +10,8 @@ const nextConfig: NextConfig = {
         destination: "/search",
         permanent: false,
       },
-      // The app opens on Ontdek, its home page.
-      { source: "/", destination: "/discover", permanent: false },
+      // Ontdek, the home page, is at /; /discover leads there too.
+      { source: "/discover", destination: "/", permanent: false },
     ];
   },
 };

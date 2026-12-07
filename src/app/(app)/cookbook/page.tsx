@@ -480,7 +480,7 @@ export default function CookbookPage() {
           {/* Header row */}
           <div className="mb-4 flex flex-wrap items-center gap-3">
             <BackLink
-              fallbackHref="/search"
+              fallbackHref="/"
               className="text-picnic-red hover:text-picnic-red-dark inline-flex items-center gap-1 text-sm font-medium transition-colors"
             >
               {t.backButton}
