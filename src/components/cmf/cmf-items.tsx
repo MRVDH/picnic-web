@@ -1,13 +1,13 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
 
 import { ProductCard } from "@/components/product/product-card";
 import { PromotionGroupCard } from "@/components/product/promotion-group-card";
 import { RecipeCard } from "@/components/recipe/recipe-card";
 import { resolveColor } from "@/components/rsc/rsc-render-context";
 import { LinkRow } from "@/components/ui/link-row";
+import { MaybeLink } from "@/components/ui/maybe-link";
 import { useCountryCode, useTranslations } from "@/contexts/country-context";
 import type { CmfCard, CmfItem, CmfLink, CmfMoreTile } from "@/lib/cmf/cmf-page-types";
 import { resolveDeepLinkRoute } from "@/lib/core/deep-link-route";
@@ -18,9 +18,6 @@ import { mapRecipe } from "@/lib/recipe/map-recipe";
 /** The background of the app's light tiles and card captions. */
 const CAPTION_BACKGROUND_TOKEN = "GREY1";
 
-/** Whether a row is the full page width, or half of it (two boxes side by side). */
-export type CmfRowWidth = "full" | "half";
-
 /**
  * The width of an item in a carousel, relative to the visible row, so a row
  * shows as many items as fit: about 4 recipes or cards, or 3 large ("featured")
@@ -28,24 +25,26 @@ export type CmfRowWidth = "full" | "half";
  * (`CmfProductRows`); products get a width here for rows that mix them with
  * other items.
  */
-export function cmfItemWidth(item: CmfItem, density: string | null, row: CmfRowWidth): string {
+export function cmfItemWidth(item: CmfItem, density: string | null): string {
   switch (item.type) {
     case "product":
     case "more":
-      return row === "half"
-        ? "w-[42%] sm:w-[30%] lg:w-[calc((100%-2rem)/3)]"
-        : "w-[42%] sm:w-[30%] md:w-[calc((100%-3rem)/4)] lg:w-[calc((100%-5rem)/6)] xl:w-[calc((100%-6rem)/7)]";
+      return "w-[42%] sm:w-[30%] md:w-[calc((100%-3rem)/4)] lg:w-[calc((100%-5rem)/6)] xl:w-[calc((100%-6rem)/7)]";
     case "card":
       return density === "featured"
         ? "w-[85%] sm:w-[60%] md:w-[calc((100%-1rem)/2)] lg:w-[calc((100%-2rem)/3)]"
-        : "w-[70%] sm:w-[45%] md:w-[calc((100%-2rem)/3)] lg:w-[calc((100%-3rem)/4)]";
+        : QUARTER_ROW_WIDTH;
     case "recipe":
-      return "w-[70%] sm:w-[45%] md:w-[calc((100%-2rem)/3)] lg:w-[calc((100%-3rem)/4)]";
+      return QUARTER_ROW_WIDTH;
     case "promotionGroup":
     case "link":
       return "w-72";
   }
 }
+
+/** A quarter of the row on a wide screen: cards and recipes. */
+const QUARTER_ROW_WIDTH =
+  "w-[70%] sm:w-[45%] md:w-[calc((100%-2rem)/3)] lg:w-[calc((100%-3rem)/4)]";
 
 /** One item of a CMF carousel or list. */
 export function CmfItemView({ item, tokens }: { item: CmfItem; tokens: Record<string, string> }) {
@@ -59,7 +58,7 @@ export function CmfItemView({ item, tokens }: { item: CmfItem; tokens: Record<st
     case "card":
       return <CmfCardView card={item.card} tokens={tokens} />;
     case "link":
-      return <CmfLinkRow link={item.link} tokens={tokens} isLast />;
+      return <CmfLinkRow link={item.link} tokens={tokens} />;
     case "promotionGroup":
       return <PromotionGroupCard group={item.group} />;
     case "more":
@@ -67,28 +66,22 @@ export function CmfItemView({ item, tokens }: { item: CmfItem; tokens: Record<st
   }
 }
 
-/** A row that opens a page, e.g. "Alle acties" under "Snel naar". */
-export function CmfLinkRow({
-  link,
-  tokens,
-  isLast,
-}: {
-  link: CmfLink;
-  tokens: Record<string, string>;
-  isLast?: boolean;
-}) {
+/** A row that opens a page, e.g. "Alle acties" under "Snel naar"; it stands alone, without a divider. */
+export function CmfLinkRow({ link, tokens }: { link: CmfLink; tokens: Record<string, string> }) {
   const title = [link.title, link.laurel].filter(Boolean).join(" ");
   const href = link.deeplink ? resolveDeepLinkRoute(link.deeplink, title) : null;
-  const shared = {
-    title: link.title,
-    imageId: link.imageId,
-    label: link.label,
-    laurel: link.laurel,
-    showChevron: href !== null,
-    tokens,
-    isLast,
-  };
-  return href ? <LinkRow {...shared} href={href} /> : <LinkRow {...shared} onClick={null} />;
+  return (
+    <LinkRow
+      title={link.title}
+      imageId={link.imageId}
+      label={link.label}
+      laurel={link.laurel}
+      showChevron={href !== null}
+      tokens={tokens}
+      isLast
+      href={href}
+    />
+  );
 }
 
 /**
@@ -139,13 +132,14 @@ function CmfCardView({ card, tokens }: { card: CmfCard; tokens: Record<string, s
     </>
   );
 
-  const className = "flex h-full flex-col overflow-hidden rounded-2xl";
-  return href ? (
-    <Link href={href} className={`${className} transition-opacity hover:opacity-90`}>
+  return (
+    <MaybeLink
+      href={href}
+      className="flex h-full flex-col overflow-hidden rounded-2xl"
+      hoverClassName="transition-opacity hover:opacity-90"
+    >
       {content}
-    </Link>
-  ) : (
-    <div className={className}>{content}</div>
+    </MaybeLink>
   );
 }
 
@@ -176,16 +170,14 @@ function CmfMoreTileView({ more, tokens }: { more: CmfMoreTile; tokens: Record<s
     </>
   );
 
-  const className =
-    "flex h-full min-h-48 flex-col items-center justify-center gap-3 rounded-xl p-4";
-  const style = { backgroundColor: resolveColor(tokens, CAPTION_BACKGROUND_TOKEN) };
-  return href ? (
-    <Link href={href} className={`${className} hover:opacity-90`} style={style}>
+  return (
+    <MaybeLink
+      href={href}
+      className="flex h-full min-h-48 flex-col items-center justify-center gap-3 rounded-xl p-4"
+      hoverClassName="transition-opacity hover:opacity-90"
+      style={{ backgroundColor: resolveColor(tokens, CAPTION_BACKGROUND_TOKEN) }}
+    >
       {content}
-    </Link>
-  ) : (
-    <div className={className} style={style}>
-      {content}
-    </div>
+    </MaybeLink>
   );
 }

@@ -1,6 +1,5 @@
-import Link from "next/link";
-
 import { ChevronRightIcon } from "@/components/layout/nav-icons";
+import { MaybeLink } from "@/components/ui/maybe-link";
 import type { WalletBalance } from "@/lib/core/wallet-types";
 
 /**
@@ -32,12 +31,13 @@ export function BalanceCard({ balance, href }: { balance: WalletBalance; href?: 
     </>
   );
 
-  const className = "block rounded-xl bg-[#f8f5f2] px-4 py-4";
-  return href ? (
-    <Link href={href} className={`${className} transition-colors hover:bg-[#f1ece7]`}>
+  return (
+    <MaybeLink
+      href={href ?? null}
+      className="block rounded-xl bg-[#f8f5f2] px-4 py-4"
+      hoverClassName="transition-colors hover:bg-[#f1ece7]"
+    >
       {content}
-    </Link>
-  ) : (
-    <div className={className}>{content}</div>
+    </MaybeLink>
   );
 }

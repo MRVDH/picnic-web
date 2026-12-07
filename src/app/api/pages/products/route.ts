@@ -43,8 +43,8 @@ export async function GET(
         title: null,
         products: [],
         sections: [],
-        rscPage: page.content,
-        ...(page.cmf && { cmfPage: page.cmf }),
+        // A CMF page is read into its sections; other RSC pages render from their components.
+        ...(page.cmf ? { cmfPage: page.cmf } : { rscPage: page.content }),
       });
     }
     // Rows without a header render without one; a page without any header lists its products flat.

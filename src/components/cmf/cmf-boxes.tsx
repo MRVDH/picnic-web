@@ -1,13 +1,17 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
 
-import type { CmfRowWidth } from "@/components/cmf/cmf-items";
-import { CmfProductRows } from "@/components/cmf/cmf-product-rows";
+import { CmfProductRows, type CmfRowWidth } from "@/components/cmf/cmf-product-rows";
 import { resolveColor } from "@/components/rsc/rsc-render-context";
+import { MaybeLink } from "@/components/ui/maybe-link";
 import { useCountryCode, useTranslations } from "@/contexts/country-context";
-import type { CmfLoyaltyTracker, CmfPersonalPromotions } from "@/lib/cmf/cmf-page-types";
+import type {
+  CmfLoyaltyTracker,
+  CmfPersonalPromotions,
+  CmfSectionTitle,
+} from "@/lib/cmf/cmf-page-types";
+import { resolveDeepLinkRoute } from "@/lib/core/deep-link-route";
 import { buildImageUrl } from "@/lib/core/image-url";
 
 /**
@@ -20,17 +24,18 @@ const LOYALTY_FOOTER_TOKEN = "GREY1";
 /** The circle around the number of personal promotions left to pick. */
 const PROMOTIONS_COUNTER_TOKEN = "GREEN8";
 
-/** The loyalty points card ("Spaaractie"); the section title above it has its name. */
+/** The loyalty points card ("Spaaractie"); it opens the page of the section title above it. */
 export function CmfLoyaltyCard({
   tracker,
-  href,
+  title,
   tokens,
 }: {
   tracker: CmfLoyaltyTracker;
-  href: string | null;
+  title: CmfSectionTitle | null;
   tokens: Record<string, string>;
 }) {
   const countryCode = useCountryCode();
+  const href = title?.deeplink ? resolveDeepLinkRoute(title.deeplink, title.text) : null;
   const content = (
     <>
       <div
@@ -76,13 +81,14 @@ export function CmfLoyaltyCard({
     </>
   );
 
-  const className = "flex h-full flex-col overflow-hidden rounded-2xl";
-  return href ? (
-    <Link href={href} className={`${className} transition-opacity hover:opacity-90`}>
+  return (
+    <MaybeLink
+      href={href}
+      className="flex h-full flex-col overflow-hidden rounded-2xl"
+      hoverClassName="transition-opacity hover:opacity-90"
+    >
       {content}
-    </Link>
-  ) : (
-    <div className={className}>{content}</div>
+    </MaybeLink>
   );
 }
 

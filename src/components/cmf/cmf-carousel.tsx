@@ -1,8 +1,10 @@
 "use client";
 
-import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { type ReactNode, useCallback, useRef, useState } from "react";
 
+import { ChevronLeftIcon, ChevronRightIcon } from "@/components/layout/nav-icons";
 import { useTranslations } from "@/contexts/country-context";
+import { useResizeObserver } from "@/hooks/use-resize-observer";
 
 /**
  * One horizontal row of items, like the app's carousels. Swipe or scroll on
@@ -17,20 +19,14 @@ export function CmfCarousel({ children }: { children: ReactNode }) {
   const update = useCallback(() => {
     const row = rowRef.current;
     if (!row) return;
-    setCanScroll({
-      back: row.scrollLeft > 4,
-      forward: row.scrollLeft + row.clientWidth < row.scrollWidth - 4,
-    });
+    const back = row.scrollLeft > 4;
+    const forward = row.scrollLeft + row.clientWidth < row.scrollWidth - 4;
+    // Scrolling calls this every frame; keep the state when nothing changed.
+    setCanScroll((current) =>
+      current.back === back && current.forward === forward ? current : { back, forward }
+    );
   }, []);
-
-  useEffect(() => {
-    const row = rowRef.current;
-    if (!row) return;
-    update();
-    const observer = new ResizeObserver(update);
-    observer.observe(row);
-    return () => observer.disconnect();
-  }, [update]);
+  useResizeObserver(rowRef, update);
 
   const page = (direction: 1 | -1) => {
     const row = rowRef.current;
@@ -65,6 +61,7 @@ function ArrowButton({
   side: "left" | "right";
   onClick: () => void;
 }) {
+  const Icon = side === "left" ? ChevronLeftIcon : ChevronRightIcon;
   return (
     <button
       type="button"
@@ -72,20 +69,7 @@ function ArrowButton({
       onClick={onClick}
       className={`absolute top-1/3 z-10 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white text-gray-700 shadow-md transition-colors hover:bg-gray-50 md:flex ${side === "left" ? "-left-4" : "-right-4"}`}
     >
-      <svg
-        className="h-5 w-5"
-        fill="none"
-        viewBox="0 0 24 24"
-        strokeWidth={2}
-        stroke="currentColor"
-        aria-hidden="true"
-      >
-        <path
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          d={side === "left" ? "M15.75 19.5 8.25 12l7.5-7.5" : "m8.25 4.5 7.5 7.5-7.5 7.5"}
-        />
-      </svg>
+      <Icon className="h-5 w-5" strokeWidth={2} />
     </button>
   );
 }

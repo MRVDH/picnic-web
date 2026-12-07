@@ -1,16 +1,14 @@
 "use client";
 
-import { Fragment } from "react";
-
 import { CmfLoyaltyCard, CmfPersonalPromotionsBox } from "@/components/cmf/cmf-boxes";
 import { CmfCarousel } from "@/components/cmf/cmf-carousel";
+import { CmfItemView, CmfLinkRow, cmfItemWidth } from "@/components/cmf/cmf-items";
 import {
-  CmfItemView,
-  CmfLinkRow,
+  CMF_PRODUCT_GRIDS,
+  CmfProductRows,
   type CmfRowWidth,
-  cmfItemWidth,
-} from "@/components/cmf/cmf-items";
-import { CMF_PRODUCT_GRIDS, CmfProductRows, isProductRow } from "@/components/cmf/cmf-product-rows";
+  isProductRow,
+} from "@/components/cmf/cmf-product-rows";
 import { CmfSectionHeader } from "@/components/cmf/cmf-section-header";
 import type {
   CmfBlock,
@@ -19,7 +17,6 @@ import type {
   CmfSection,
   CmfSectionTitle,
 } from "@/lib/cmf/cmf-page-types";
-import { resolveDeepLinkRoute } from "@/lib/core/deep-link-route";
 
 /**
  * A page of Picnic's content engine (CMF), such as the home page or a theme
@@ -28,30 +25,23 @@ import { resolveDeepLinkRoute } from "@/lib/core/deep-link-route";
  * of the first.
  */
 export function CmfPageView({ page }: { page: CmfPage }) {
-  const rows = pairBoxes(page.sections);
   return (
     <div className="flex flex-col gap-10">
-      {rows.map((row, index) =>
-        row.length === 2 ? (
-          <div key={`${row[0].id}-${index}`} className="grid gap-10 lg:grid-cols-2">
-            {row.map((section, column) => (
-              <CmfSectionView
-                key={`${section.id}-${column}`}
-                section={section}
-                tokens={page.tokens}
-                row="half"
-              />
-            ))}
-          </div>
-        ) : (
-          <CmfSectionView
-            key={`${row[0].id}-${index}`}
-            section={row[0]}
-            tokens={page.tokens}
-            row="full"
-          />
-        )
-      )}
+      {pairBoxes(page.sections).map((row, index) => (
+        <div
+          key={`${row[0].id}-${index}`}
+          className={row.length === 2 ? "grid gap-10 lg:grid-cols-2" : undefined}
+        >
+          {row.map((section, column) => (
+            <CmfSectionView
+              key={`${section.id}-${column}`}
+              section={section}
+              tokens={page.tokens}
+              row={row.length === 2 ? "half" : "full"}
+            />
+          ))}
+        </div>
+      ))}
     </div>
   );
 }
@@ -82,9 +72,6 @@ function CmfSectionView({
   tokens: Record<string, string>;
   row: CmfRowWidth;
 }) {
-  const titleHref = section.title?.deeplink
-    ? resolveDeepLinkRoute(section.title.deeplink, section.title.text)
-    : null;
   // A row of products right under the title shows the title itself, with its button at the right.
   const [first] = section.blocks;
   const titleInRow = first?.type === "carousel" && isProductRow(first.items);
@@ -94,15 +81,14 @@ function CmfSectionView({
       {section.title && !titleInRow && <CmfSectionHeader title={section.title} tokens={tokens} />}
       <div className="flex flex-col gap-4">
         {section.blocks.map((block, index) => (
-          <Fragment key={"id" in block && block.id ? block.id : `${block.type}-${index}`}>
-            <CmfBlockView
-              block={block}
-              tokens={tokens}
-              row={row}
-              title={titleInRow && index === 0 ? section.title : null}
-              titleHref={titleHref}
-            />
-          </Fragment>
+          <CmfBlockView
+            key={`${block.type}-${index}`}
+            block={block}
+            tokens={tokens}
+            row={row}
+            title={section.title}
+            showsTitle={titleInRow && index === 0}
+          />
         ))}
       </div>
     </section>
@@ -114,27 +100,35 @@ function CmfBlockView({
   tokens,
   row,
   title,
-  titleHref,
+  showsTitle,
 }: {
   block: CmfBlock;
   tokens: Record<string, string>;
   row: CmfRowWidth;
-  /** The section title, for a row of products that shows it. */
+  /** The section's title, which the loyalty card links to. */
   title: CmfSectionTitle | null;
-  titleHref: string | null;
+  /** Whether this block shows the section's title, as a row of products does. */
+  showsTitle: boolean;
 }) {
   switch (block.type) {
     case "carousel":
       if (isProductRow(block.items)) {
-        return <CmfProductRows items={block.items} tokens={tokens} row={row} title={title} />;
+        return (
+          <CmfProductRows
+            items={block.items}
+            tokens={tokens}
+            row={row}
+            title={showsTitle ? title : null}
+          />
+        );
       }
       return (
         <CmfCarousel>
           {block.items.map((item, index) => (
             // A one-column grid stretches the card to the row's height, so the cards line up.
             <div
-              key={itemKey(item, index)}
-              className={`grid flex-none snap-start grid-cols-1 ${cmfItemWidth(item, block.density, row)}`}
+              key={`${item.type}-${index}`}
+              className={`grid flex-none snap-start grid-cols-1 ${cmfItemWidth(item, block.density)}`}
             >
               <CmfItemView item={item} tokens={tokens} />
             </div>
@@ -146,12 +140,8 @@ function CmfBlockView({
     case "text":
       return (
         <p
-          className="text-foreground whitespace-pre-line"
-          style={
-            block.fontSize
-              ? { fontSize: `${block.fontSize}px`, fontWeight: block.fontSize >= 20 ? 700 : 400 }
-              : undefined
-          }
+          className={`text-foreground whitespace-pre-line ${block.bold ? "font-bold" : ""}`}
+          style={block.fontSize ? { fontSize: `${block.fontSize}px` } : undefined}
         >
           {block.text}
         </p>
@@ -161,7 +151,7 @@ function CmfBlockView({
     case "personalPromotions":
       return <CmfPersonalPromotionsBox box={block} row={row} tokens={tokens} />;
     case "loyaltyTracker":
-      return <CmfLoyaltyCard tracker={block} href={titleHref} tokens={tokens} />;
+      return <CmfLoyaltyCard tracker={block} title={title} tokens={tokens} />;
   }
 }
 
@@ -198,13 +188,13 @@ function CmfList({ items, tokens }: { items: CmfItem[]; tokens: Record<string, s
             {run.map((item, index) =>
               item.type === "link" ? (
                 <div
-                  key={itemKey(item, index)}
+                  key={`${item.type}-${index}`}
                   className="overflow-hidden rounded-xl bg-white shadow-sm"
                 >
-                  <CmfLinkRow link={item.link} tokens={tokens} isLast />
+                  <CmfLinkRow link={item.link} tokens={tokens} />
                 </div>
               ) : (
-                <CmfItemView key={itemKey(item, index)} item={item} tokens={tokens} />
+                <CmfItemView key={`${item.type}-${index}`} item={item} tokens={tokens} />
               )
             )}
           </div>
@@ -212,21 +202,4 @@ function CmfList({ items, tokens }: { items: CmfItem[]; tokens: Record<string, s
       })}
     </>
   );
-}
-
-function itemKey(item: CmfItem, index: number): string {
-  switch (item.type) {
-    case "product":
-      return `product-${item.product.id}-${index}`;
-    case "recipe":
-      return `recipe-${item.recipe.id}-${index}`;
-    case "card":
-      return `card-${item.card.id}-${index}`;
-    case "link":
-      return `link-${item.link.id}-${index}`;
-    case "promotionGroup":
-      return `group-${item.group.id}-${index}`;
-    case "more":
-      return `more-${item.more.id}-${index}`;
-  }
 }

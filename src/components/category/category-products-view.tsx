@@ -21,7 +21,7 @@ export type CategoryProductsState =
       sections: SearchSection[];
       /** Set for pages Picnic serves as React Server Components; rendered instead of the products. */
       rscPage?: RscPageModel;
-      /** Set for RSC pages that are CMF pages (most theme pages); rendered instead of `rscPage`. */
+      /** Set instead of `rscPage` for RSC pages that are CMF pages (most theme pages). */
       cmfPage?: CmfPage;
     }
   | { status: "error"; message: string };
@@ -70,12 +70,13 @@ export function CategoryProductsView({
         </div>
       )}
       {state.status === "success" && state.cmfPage && <CmfPageView page={state.cmfPage} />}
-      {state.status === "success" && state.rscPage && !state.cmfPage && (
-        <RscPageView page={state.rscPage} />
-      )}
-      {state.status === "success" && !state.rscPage && state.products.length === 0 && (
-        <p className="py-8 text-center text-sm text-gray-500">{t.noProductsInCategory}</p>
-      )}
+      {state.status === "success" && state.rscPage && <RscPageView page={state.rscPage} />}
+      {state.status === "success" &&
+        !state.rscPage &&
+        !state.cmfPage &&
+        state.products.length === 0 && (
+          <p className="py-8 text-center text-sm text-gray-500">{t.noProductsInCategory}</p>
+        )}
       {state.status === "success" && state.products.length > 0 && (
         <div>
           <p className="mb-4 text-sm text-gray-500">

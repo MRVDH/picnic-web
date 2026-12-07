@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -12,6 +12,7 @@ import { SectionNavBar } from "@/components/layout/section-nav-bar";
 import { useTranslations } from "@/contexts/country-context";
 import { useHeaderSections } from "@/contexts/header-sections-context";
 import { useCartBadgeCache, writeCartBadgeCache } from "@/hooks/use-cart-badge-cache";
+import { useResizeObserver } from "@/hooks/use-resize-observer";
 import type { ApiErrorResponse, CartData } from "@/lib/core/types";
 
 /**
@@ -57,16 +58,11 @@ export function SharedHeader() {
 
   // Publish the header's own height so sticky page content can offset by it
   // instead of hardcoding a value that the padding and font metrics decide.
-  useEffect(() => {
-    const header = headerRef.current;
-    if (!header) return;
-    const publish = () =>
-      document.documentElement.style.setProperty("--header-height", `${header.offsetHeight}px`);
-    publish();
-    const observer = new ResizeObserver(publish);
-    observer.observe(header);
-    return () => observer.disconnect();
+  const publishHeaderHeight = useCallback(() => {
+    const height = headerRef.current?.offsetHeight ?? 0;
+    document.documentElement.style.setProperty("--header-height", `${height}px`);
   }, []);
+  useResizeObserver(headerRef, publishHeaderHeight);
 
   return (
     <>

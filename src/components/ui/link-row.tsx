@@ -3,7 +3,9 @@
 import Image from "next/image";
 import Link from "next/link";
 
+import { ChevronRightIcon } from "@/components/layout/nav-icons";
 import { resolveColor } from "@/components/rsc/rsc-render-context";
+import { Badge } from "@/components/ui/badge";
 import { LaurelText } from "@/components/ui/laurel-text";
 import { useCountryCode } from "@/contexts/country-context";
 import { buildImageUrl } from "@/lib/core/image-url";
@@ -20,15 +22,28 @@ export type LinkRowProps = {
   tokens: Record<string, string>;
   /** Leave out the divider below the row. */
   isLast?: boolean;
-} & ({ href: string; onClick?: never } | { href?: never; onClick: (() => void) | null });
+  /** The page the row opens; it is a link when set. */
+  href?: string | null;
+  /** What a tap does when the row is no link; without it the row is disabled. */
+  onClick?: (() => void) | null;
+};
 
 /**
  * A row with an image, a title, an optional label and an optional
  * laurel-decorated word, like the app's list items. A link when it has an
  * `href`, else a button (disabled without `onClick`).
  */
-export function LinkRow(props: LinkRowProps) {
-  const { title, imageId, label, laurel, showChevron, tokens, isLast = false } = props;
+export function LinkRow({
+  title,
+  imageId,
+  label,
+  laurel,
+  showChevron,
+  tokens,
+  isLast = false,
+  href,
+  onClick,
+}: LinkRowProps) {
   const countryCode = useCountryCode();
   const fullTitle = [title, laurel].filter(Boolean).join(" ");
   const className = `flex w-full items-center gap-3 px-3 py-2 transition-colors hover:bg-gray-50 active:bg-gray-100 ${isLast ? "" : "border-b border-gray-100"}`;
@@ -54,52 +69,33 @@ export function LinkRow(props: LinkRowProps) {
           {laurel && <LaurelText text={laurel} tokens={tokens} />}
         </span>
         {label && (
-          <span
-            className="rounded bg-[#fbd92b] px-1.5 py-0.5 text-xs font-medium text-black"
-            style={{
+          <Badge
+            badge={{
+              text: label.text,
+              variant: "promo",
               backgroundColor: resolveColor(tokens, label.backgroundColor),
-              color: resolveColor(tokens, label.textColor),
+              textColor: resolveColor(tokens, label.textColor),
             }}
-          >
-            {label.text}
-          </span>
+          />
         )}
       </div>
 
-      {showChevron && <ChevronRightIcon />}
+      {showChevron && (
+        <ChevronRightIcon className="h-4 w-4 flex-shrink-0 text-gray-400" strokeWidth={2} />
+      )}
     </>
   );
 
-  if (props.href !== undefined) {
+  if (href) {
     return (
-      <Link href={props.href} className={className}>
+      <Link href={href} className={className}>
         {content}
       </Link>
     );
   }
   return (
-    <button
-      type="button"
-      disabled={!props.onClick}
-      onClick={props.onClick ?? undefined}
-      className={className}
-    >
+    <button type="button" disabled={!onClick} onClick={onClick ?? undefined} className={className}>
       {content}
     </button>
-  );
-}
-
-function ChevronRightIcon() {
-  return (
-    <svg
-      className="h-4 w-4 flex-shrink-0 text-gray-400"
-      fill="none"
-      viewBox="0 0 24 24"
-      strokeWidth={2}
-      stroke="currentColor"
-      aria-hidden="true"
-    >
-      <path strokeLinecap="round" strokeLinejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" />
-    </svg>
   );
 }

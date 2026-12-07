@@ -196,8 +196,8 @@ export type CategoryProductsApiResponse = {
    */
   rscPage?: RscPageModel;
   /**
-   * Set when the RSC page is a CMF page (most theme pages); render it with
-   * CmfPageView instead of `rscPage`.
+   * Set instead of `rscPage` when the RSC page is a CMF page (most theme
+   * pages); render it with CmfPageView.
    */
   cmfPage?: CmfPage;
 };

@@ -1,11 +1,16 @@
 "use client";
 
-import { type ReactNode, type RefObject, useLayoutEffect, useRef, useState } from "react";
+import { type ReactNode, type RefObject, useCallback, useRef, useState } from "react";
 
-import { CmfItemView, type CmfRowWidth } from "@/components/cmf/cmf-items";
+import { CmfItemView } from "@/components/cmf/cmf-items";
 import { CmfSectionHeader } from "@/components/cmf/cmf-section-header";
+import { ChevronDownIcon } from "@/components/layout/nav-icons";
 import { useTranslations } from "@/contexts/country-context";
+import { useResizeObserver } from "@/hooks/use-resize-observer";
 import type { CmfItem, CmfSectionTitle } from "@/lib/cmf/cmf-page-types";
+
+/** Whether a row is the full page width, or half of it (two boxes side by side). */
+export type CmfRowWidth = "full" | "half";
 
 /**
  * The product grid per row width: about 7 products on a wide screen, 3 in a
@@ -62,16 +67,10 @@ export function CmfProductRows({
       className="flex shrink-0 items-center gap-1 text-sm font-medium whitespace-nowrap text-red-600 hover:text-red-700"
     >
       {isOpen ? t.showLess : `${t.showAll} (${productCount})`}
-      <svg
+      <ChevronDownIcon
         className={`h-4 w-4 transition-transform duration-300 motion-reduce:transition-none ${isOpen ? "rotate-180" : ""}`}
-        fill="none"
-        viewBox="0 0 24 24"
         strokeWidth={2.5}
-        stroke="currentColor"
-        aria-hidden="true"
-      >
-        <path strokeLinecap="round" strokeLinejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
-      </svg>
+      />
     </button>
   );
 
@@ -113,19 +112,23 @@ type GridLayout = { columns: number; firstLineHeight: number; height: number };
  */
 function useGridLayout(ref: RefObject<HTMLDivElement | null>): GridLayout | null {
   const [layout, setLayout] = useState<GridLayout | null>(null);
-  useLayoutEffect(() => {
+  const measure = useCallback(() => {
     const grid = ref.current;
     if (!grid) return;
-    const measure = () =>
-      setLayout({
-        columns: getComputedStyle(grid).gridTemplateColumns.split(" ").length,
-        firstLineHeight: (grid.firstElementChild as HTMLElement | null)?.offsetHeight ?? 0,
-        height: grid.offsetHeight,
-      });
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(grid);
-    return () => observer.disconnect();
+    const next = {
+      columns: getComputedStyle(grid).gridTemplateColumns.split(" ").length,
+      firstLineHeight: (grid.firstElementChild as HTMLElement | null)?.offsetHeight ?? 0,
+      height: grid.offsetHeight,
+    };
+    // The observer also reports the size it starts with; keep the state when nothing changed.
+    setLayout((current) =>
+      current?.columns === next.columns &&
+      current.firstLineHeight === next.firstLineHeight &&
+      current.height === next.height
+        ? current
+        : next
+    );
   }, [ref]);
+  useResizeObserver(ref, measure);
   return layout;
 }
