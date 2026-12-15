@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from "react";
+
 import { CmfLoyaltyCard, CmfPersonalPromotionsBox } from "@/components/cmf/cmf-boxes";
 import { CmfCarousel } from "@/components/cmf/cmf-carousel";
 import {
@@ -10,6 +12,7 @@ import {
 } from "@/components/cmf/cmf-grid-row";
 import { CmfItemView, CmfLinkRow, cmfItemWidth } from "@/components/cmf/cmf-items";
 import { CmfSectionHeader } from "@/components/cmf/cmf-section-header";
+import { Chip } from "@/components/ui/chip";
 import type {
   CmfBlock,
   CmfItem,
@@ -20,14 +23,49 @@ import type {
 
 /**
  * A page of Picnic's content engine (CMF), such as the home page or a theme
- * page, in the app's section order. The loyalty card and the personal
+ * page, in the app's section order. A page with tabs shows the sections outside
+ * them, the tabs, and the sections of the open tab. The loyalty card and the personal
  * promotions are boxes: on wide screens two boxes share a row, at the place
  * of the first.
  */
 export function CmfPageView({ page }: { page: CmfPage }) {
+  const [openTabId, setOpenTabId] = useState(page.tabs[0]?.id);
+  const sectionsOf = (tabId: string | null) =>
+    page.sections.filter((section) => section.tabId === tabId);
+
   return (
     <div className="flex flex-col gap-10">
-      {pairBoxes(page.sections).map((row, index) => (
+      <CmfSections sections={sectionsOf(null)} tokens={page.tokens} />
+      {page.tabs.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          {page.tabs.map((tab) => (
+            <Chip
+              key={tab.id}
+              label={tab.title}
+              selected={tab.id === openTabId}
+              onClick={() => setOpenTabId(tab.id)}
+            />
+          ))}
+        </div>
+      )}
+      {openTabId !== undefined && (
+        // The key gives each tab its own carousels, so one doesn't keep the other's scroll position.
+        <CmfSections key={openTabId} sections={sectionsOf(openTabId)} tokens={page.tokens} />
+      )}
+    </div>
+  );
+}
+
+function CmfSections({
+  sections,
+  tokens,
+}: {
+  sections: CmfSection[];
+  tokens: Record<string, string>;
+}) {
+  return (
+    <>
+      {pairBoxes(sections).map((row, index) => (
         <div
           key={`${row[0].id}-${index}`}
           className={row.length === 2 ? "grid gap-10 lg:grid-cols-2" : undefined}
@@ -36,13 +74,13 @@ export function CmfPageView({ page }: { page: CmfPage }) {
             <CmfSectionView
               key={`${section.id}-${column}`}
               section={section}
-              tokens={page.tokens}
+              tokens={tokens}
               row={row.length === 2 ? "half" : "full"}
             />
           ))}
         </div>
       ))}
-    </div>
+    </>
   );
 }
 
