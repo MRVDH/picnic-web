@@ -29,7 +29,7 @@ export async function POST(request: NextRequest): Promise<NextResponse<AuthApiRe
 
   try {
     const client = buildPicnicClient(token.trim(), countryCode);
-    await client.catalog.getSuggestions("");
+    await client.app.getBootstrapData();
 
     const response = NextResponse.json<AuthApiResponse>({ success: true });
     response.cookies.set(AUTH_COOKIE_NAME, token.trim(), {
