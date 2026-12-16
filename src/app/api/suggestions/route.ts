@@ -32,13 +32,9 @@ export async function GET(
 
   try {
     const client = buildPicnicClient(token, countryCode);
-    const rawSuggestions: Array<{ id: string; suggestion: string }> =
-      await client.catalog.getSuggestions(query);
-
-    const suggestions: SearchSuggestion[] = rawSuggestions.map((s) => ({
-      id: s.id,
-      suggestion: s.suggestion,
-    }));
+    const suggestions: SearchSuggestion[] = (await client.catalog.getSuggestions(query)).map(
+      ({ id, suggestion }) => ({ id, suggestion })
+    );
 
     return NextResponse.json({ suggestions, query });
   } catch (error) {

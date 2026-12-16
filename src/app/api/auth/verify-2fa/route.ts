@@ -41,7 +41,7 @@ export async function POST(request: NextRequest): Promise<NextResponse<AuthApiRe
 
     // Validate the fully-authenticated token before storing it.
     const validatedClient = buildPicnicClient(authKey, countryCode);
-    await validatedClient.catalog.getSuggestions("");
+    await validatedClient.app.getBootstrapData();
 
     const response = NextResponse.json<AuthApiResponse>({ success: true });
     response.cookies.set(AUTH_COOKIE_NAME, authKey, {
