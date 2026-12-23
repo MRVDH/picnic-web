@@ -97,11 +97,13 @@ export async function POST(
       return NextResponse.json({ error: "Failed to load any recipe in the plan" }, { status: 502 });
     }
 
-    const { items, packagesSaved, totalPriceCents } = consolidateForDisplay(recipes);
+    const { items, unavailableItems, packagesSaved, totalPriceCents } =
+      consolidateForDisplay(recipes);
 
     return NextResponse.json({
       recipes: recipes.map((r) => ({ id: r.id, name: r.name, imageId: r.imageId })),
       items,
+      unavailableItems,
       totalPriceCents,
       packagesSaved,
     });

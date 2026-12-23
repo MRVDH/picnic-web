@@ -30,9 +30,53 @@ type LoadState =
 
 type AddState = "idle" | "adding" | "done";
 
-export function ShoppingListModal({ recipeIds, people, onClose }: ShoppingListModalProps) {
+type ShoppingListRowProps = {
+  name: string;
+  imageId: string | null;
+  /** Name of another recipe in the plan that uses the same product. */
+  sharedWith?: string;
+  priceText?: string;
+  /** Why the product can't be ordered; shown for unavailable ingredients. */
+  unavailableText?: string;
+};
+
+function ShoppingListRow({
+  name,
+  imageId,
+  sharedWith,
+  priceText,
+  unavailableText,
+}: ShoppingListRowProps) {
   const t = useTranslations();
   const countryCode = useCountryCode();
+
+  return (
+    <div className="flex items-center gap-3 py-3">
+      <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-gray-50">
+        <Image
+          src={imageId ? buildImageUrl(imageId, countryCode) : PLACEHOLDER}
+          alt={name}
+          fill
+          unoptimized
+          className="object-contain p-1"
+        />
+      </div>
+      <div className="min-w-0 flex-1">
+        <p className="text-text-dark truncate text-sm font-medium">{name}</p>
+        {unavailableText && <p className="text-xs text-red-600">{unavailableText}</p>}
+        {sharedWith && (
+          <p className="text-text-muted text-xs">
+            {t.mealPlanSharedWith.replace("{recipe}", sharedWith)}
+          </p>
+        )}
+      </div>
+      {priceText && <div className="text-text-dark shrink-0 text-sm font-medium">{priceText}</div>}
+    </div>
+  );
+}
+
+export function ShoppingListModal({ recipeIds, people, onClose }: ShoppingListModalProps) {
+  const t = useTranslations();
   const { refresh } = useCart();
   const [loadState, setLoadState] = useState<LoadState>({ status: "loading" });
   const [addState, setAddState] = useState<AddState>("idle");
@@ -149,49 +193,36 @@ export function ShoppingListModal({ recipeIds, people, onClose }: ShoppingListMo
                 const recipeItems = loadState.data.items.filter(
                   (item) => item.ownerRecipeId === recipe.id
                 );
-                if (recipeItems.length === 0) return null;
+                const unavailableItems = loadState.data.unavailableItems.filter(
+                  (item) => item.usedInRecipeIds[0] === recipe.id
+                );
+                if (recipeItems.length === 0 && unavailableItems.length === 0) return null;
+                const sharedWith = (usedInRecipeIds: string[]) =>
+                  loadState.data.recipes.find(
+                    (r) => r.id !== recipe.id && usedInRecipeIds.includes(r.id)
+                  )?.name;
                 return (
                   <section key={recipe.id} className="py-3">
                     <h3 className="text-text-muted mb-2 text-sm font-medium">{recipe.name}</h3>
                     <div className="divide-y divide-gray-100">
-                      {recipeItems.map((item) => {
-                        const sharedWith = loadState.data.recipes.find(
-                          (r) => r.id !== item.ownerRecipeId && item.usedInRecipeIds.includes(r.id)
-                        );
-                        return (
-                          <div
-                            key={item.ownerSellingUnitId}
-                            className="flex items-center gap-3 py-3"
-                          >
-                            <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-gray-50">
-                              <Image
-                                src={
-                                  item.imageId
-                                    ? buildImageUrl(item.imageId, countryCode)
-                                    : PLACEHOLDER
-                                }
-                                alt={item.name}
-                                fill
-                                unoptimized
-                                className="object-contain p-1"
-                              />
-                            </div>
-                            <div className="min-w-0 flex-1">
-                              <p className="text-text-dark truncate text-sm font-medium">
-                                {item.name}
-                              </p>
-                              {sharedWith && (
-                                <p className="text-text-muted text-xs">
-                                  {t.mealPlanSharedWith.replace("{recipe}", sharedWith.name)}
-                                </p>
-                              )}
-                            </div>
-                            <div className="text-text-dark shrink-0 text-sm font-medium">
-                              {item.packagesNeeded}× {formatEuroPrice(item.unitPriceCents)}
-                            </div>
-                          </div>
-                        );
-                      })}
+                      {recipeItems.map((item) => (
+                        <ShoppingListRow
+                          key={item.ownerSellingUnitId}
+                          name={item.name}
+                          imageId={item.imageId}
+                          sharedWith={sharedWith(item.usedInRecipeIds)}
+                          priceText={`${item.packagesNeeded}× ${formatEuroPrice(item.unitPriceCents)}`}
+                        />
+                      ))}
+                      {unavailableItems.map((item) => (
+                        <ShoppingListRow
+                          key={item.id}
+                          name={item.name}
+                          imageId={item.imageId}
+                          sharedWith={sharedWith(item.usedInRecipeIds)}
+                          unavailableText={item.unavailableReason ?? t.recipeEditUnavailable}
+                        />
+                      ))}
                     </div>
                   </section>
                 );
@@ -212,7 +243,11 @@ export function ShoppingListModal({ recipeIds, people, onClose }: ShoppingListMo
           <button
             type="button"
             onClick={handleAddAll}
-            disabled={loadState.status !== "ready" || addState !== "idle"}
+            disabled={
+              loadState.status !== "ready" ||
+              addState !== "idle" ||
+              loadState.data.items.length === 0
+            }
             className="bg-picnic-red w-full rounded-xl px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-red-700 disabled:opacity-60"
           >
             {addLabel}

@@ -729,6 +729,18 @@ export type MealPlanShoppingItem = {
   usedInRecipeIds: string[];
 };
 
+/** An ingredient of the plan that can't be ordered; it isn't bought and doesn't count in the total. */
+export type MealPlanUnavailableItem = {
+  /** The selling_unit_id of the unavailable product. */
+  id: string;
+  name: string;
+  imageId: string | null;
+  /** Picnic's reason, e.g. "Morgen niet op voorraad" */
+  unavailableReason: string | null;
+  /** Every recipe id in the plan that uses this ingredient; the first one lists it. */
+  usedInRecipeIds: string[];
+};
+
 export type MealPlanSearchRequest = {
   /** Recipe ids to search within, already capped client-side (see MEAL_PLAN_MAX_CANDIDATES). */
   candidateIds: string[];
@@ -751,6 +763,7 @@ export type MealPlanShoppingListRequest = {
 export type MealPlanShoppingListResponse = {
   recipes: { id: string; name: string; imageId: string | null }[];
   items: MealPlanShoppingItem[];
+  unavailableItems: MealPlanUnavailableItem[];
   totalPriceCents: number;
   packagesSaved: number;
 };
