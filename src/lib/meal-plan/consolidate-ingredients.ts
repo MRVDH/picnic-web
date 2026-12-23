@@ -16,7 +16,7 @@ type IngredientGroup = {
 };
 
 /**
- * Group every non-condiment ingredient across `recipes` by selling-unit id
+ * Group every orderable non-condiment ingredient across `recipes` by selling-unit id
  * (the product), computing the real packages-needed vs. packages you'd buy
  * shopping each recipe separately.
  *
@@ -43,7 +43,7 @@ function buildIngredientGroups(recipes: RecipeDetail[]): IngredientGroup[] {
   for (const recipe of recipes) {
     const seenInRecipe = new Set<string>();
     for (const ing of recipe.ingredients) {
-      if (ing.isCondiment) continue;
+      if (ing.isCondiment || ing.isUnavailable) continue;
       // Group by product, not by ing.ingredientId: that is a
       // selling_group_component_id, a slot within one recipe, so it never
       // matches across recipes and every group would hold exactly one recipe.

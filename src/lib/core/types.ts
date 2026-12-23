@@ -619,6 +619,9 @@ export type RecipeIngredient = {
   originalPrice: number | null;
   /** Buy-more-pay-less tiers, or null if no bundle deal */
   priceRanges: BundleThreshold[] | null;
+  isUnavailable: boolean;
+  /** Reason text shown instead of a price, e.g. "Morgen niet op voorraad" */
+  unavailableReason: string | null;
 };
 
 export type RecipeDetail = {

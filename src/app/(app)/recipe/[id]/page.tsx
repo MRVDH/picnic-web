@@ -29,6 +29,10 @@ type PageState =
 
 type AddState = "idle" | "adding" | "done";
 
+/** The ingredients selected when the recipe opens: all but the condiments and unavailable ones. */
+const defaultCheckedIds = (recipe: RecipeDetail): Set<string> =>
+  new Set(recipe.ingredients.filter((i) => !i.isCondiment && !i.isUnavailable).map((i) => i.id));
+
 // ─── Inner page (needs cart context) ─────────────────────────────────────────
 
 function RecipeDetailInner({ recipeId }: { recipeId: string }) {
@@ -63,7 +67,7 @@ function RecipeDetailInner({ recipeId }: { recipeId: string }) {
         setConfirmedPortions(p);
         setPortions(p);
         setPageState({ status: "success", recipe });
-        setCheckedIds(new Set(recipe.ingredients.filter((i) => !i.isCondiment).map((i) => i.id)));
+        setCheckedIds(defaultCheckedIds(recipe));
       })
       .catch((err: unknown) => {
         if (err instanceof DOMException && err.name === "AbortError") return;
@@ -91,7 +95,7 @@ function RecipeDetailInner({ recipeId }: { recipeId: string }) {
           }
         : prev
     );
-    setCheckedIds(new Set(fetched.ingredients.filter((i) => !i.isCondiment).map((i) => i.id)));
+    setCheckedIds(defaultCheckedIds(fetched));
   }, []);
 
   useEffect(() => {
@@ -179,6 +183,7 @@ function RecipeDetailInner({ recipeId }: { recipeId: string }) {
 
   const pricePortions = ingredientsRefreshing ? (confirmedPortions ?? portions) : portions;
   const totalCents = mainIngredients.reduce((sum, ing) => {
+    if (ing.isUnavailable) return sum;
     const qty = Math.max(1, Math.ceil((ing.quantity * pricePortions) / recipe.portions));
     const bundleTier = ing.priceRanges?.filter((t) => t.quantity <= qty).at(-1);
     const unitPrice = bundleTier ? bundleTier.pricePerUnit : ing.displayPrice;

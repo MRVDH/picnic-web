@@ -58,23 +58,34 @@ function recipe(overrides: Partial<Recipe> = {}): Recipe {
 }
 
 describe("mapRecipeDetails", () => {
-  it("keeps only active, orderable ingredients, one product per ingredient", () => {
+  it("keeps one product per ingredient and marks unavailable ingredients", () => {
     const detail = mapRecipeDetails(
       recipe({
         ingredients: [
           ingredient({ ingredientId: "i1", sellingUnitId: "s1", name: "Nudeln" }),
           ingredient({ ingredientId: "i1", sellingUnitId: "s1-multipack", name: "Nudeln 3er" }),
-          ingredient({ ingredientId: "i2", status: "UNAVAILABLE" }),
+          ingredient({
+            ingredientId: "i2",
+            sellingUnitId: "s2",
+            name: "Spitzkohl",
+            status: "UNAVAILABLE",
+            isAvailable: false,
+            unavailableReason: "Morgen nicht vorrätig",
+            price: null,
+          }),
           ingredient({ ingredientId: "i3", sellingUnitId: "" }),
+          ingredient({ ingredientId: "i4", sellingUnitId: "s4-old", isAvailable: false }),
           ingredient({ ingredientId: "i4", sellingUnitId: "s4", name: "Tomaten" }),
         ],
       })
     );
 
-    expect(detail.ingredients.map((i) => [i.ingredientId, i.id, i.name])).toEqual([
-      ["i1", "s1", "Nudeln"],
-      ["i4", "s4", "Tomaten"],
+    expect(detail.ingredients.map((i) => [i.ingredientId, i.id, i.name, i.isUnavailable])).toEqual([
+      ["i1", "s1", "Nudeln", false],
+      ["i2", "s2", "Spitzkohl", true],
+      ["i4", "s4", "Tomaten", false],
     ]);
+    expect(detail.ingredients[1].unavailableReason).toBe("Morgen nicht vorrätig");
   });
 
   it("marks unchecked ingredients as condiments and maps prices and tiers", () => {

@@ -67,7 +67,7 @@ export function RecipeIngredientRow({
   const strikethroughTotal =
     rawStrikethrough !== null && rawStrikethrough > totalPrice ? rawStrikethrough : null;
 
-  const onSale = strikethroughTotal !== null;
+  const onSale = !ingredient.isUnavailable && strikethroughTotal !== null;
 
   return (
     <div
@@ -77,8 +77,10 @@ export function RecipeIngredientRow({
         type="button"
         role="checkbox"
         aria-checked={checked}
+        aria-label={ingredient.name}
+        disabled={ingredient.isUnavailable}
         onClick={onToggle}
-        className={`focus:ring-picnic-red flex h-5 w-5 shrink-0 items-center justify-center rounded border-2 transition-colors focus:ring-2 focus:ring-offset-1 focus:outline-none ${
+        className={`focus:ring-picnic-red flex h-5 w-5 shrink-0 items-center justify-center rounded border-2 transition-colors focus:ring-2 focus:ring-offset-1 focus:outline-none disabled:opacity-40 ${
           checked ? "border-picnic-red bg-picnic-red" : "border-gray-300 bg-white"
         }`}
       >
@@ -112,25 +114,35 @@ export function RecipeIngredientRow({
             }}
           />
         </div>
-        <div className={`min-w-0 flex-1 transition-opacity ${checked ? "" : "opacity-40"}`}>
+        <div
+          className={`min-w-0 flex-1 transition-opacity ${checked || ingredient.isUnavailable ? "" : "opacity-40"}`}
+        >
           {ingredient.name && (
             <p className="text-text-dark truncate text-sm font-medium hover:underline">
               {ingredient.name}
             </p>
           )}
-          <p className="text-text-muted text-xs">{subtitle}</p>
+          {ingredient.isUnavailable ? (
+            <p className="text-xs text-red-600">
+              {ingredient.unavailableReason ?? t.recipeEditUnavailable}
+            </p>
+          ) : (
+            <p className="text-text-muted text-xs">{subtitle}</p>
+          )}
         </div>
       </Link>
-      <div className={`shrink-0 text-right transition-opacity ${checked ? "" : "opacity-40"}`}>
-        <p className={`text-sm font-medium ${onSale ? "text-amber-600" : "text-text-dark"}`}>
-          {formatEuroPrice(totalPrice)}
-        </p>
-        {onSale && (
-          <p className="text-xs text-gray-400 line-through">
-            {formatEuroPrice(strikethroughTotal)}
+      {!ingredient.isUnavailable && (
+        <div className={`shrink-0 text-right transition-opacity ${checked ? "" : "opacity-40"}`}>
+          <p className={`text-sm font-medium ${onSale ? "text-amber-600" : "text-text-dark"}`}>
+            {formatEuroPrice(totalPrice)}
           </p>
-        )}
-      </div>
+          {onSale && (
+            <p className="text-xs text-gray-400 line-through">
+              {formatEuroPrice(strikethroughTotal)}
+            </p>
+          )}
+        </div>
+      )}
       {onEdit && (
         <button
           type="button"
