@@ -17,6 +17,8 @@ function ingredient(overrides: Partial<RecipeIngredient> & { id: string }): Reci
     recipeQuantityText: null,
     originalPrice: null,
     priceRanges: null,
+    isUnavailable: false,
+    unavailableReason: null,
     ...overrides,
   };
 }
@@ -73,6 +75,14 @@ describe("consolidateForDisplay", () => {
   it("leaves out condiments", () => {
     const { items } = consolidateForDisplay([
       recipe("r1", [ingredient({ id: "salz", isCondiment: true }), ingredient({ id: "reis" })]),
+    ]);
+
+    expect(items.map((item) => item.ownerSellingUnitId)).toEqual(["reis"]);
+  });
+
+  it("leaves out unavailable ingredients", () => {
+    const { items } = consolidateForDisplay([
+      recipe("r1", [ingredient({ id: "kohl", isUnavailable: true }), ingredient({ id: "reis" })]),
     ]);
 
     expect(items.map((item) => item.ownerSellingUnitId)).toEqual(["reis"]);

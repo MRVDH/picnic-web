@@ -30,37 +30,43 @@ function mapAllergens(allergens: RecipeAllergens): AllergenInfo {
   };
 }
 
+const isOrderable = (ingredient: RecipeDetails["ingredients"][number]): boolean =>
+  ingredient.isAvailable && ingredient.status === "ACTIVE";
+
 /**
- * The orderable ingredients, one product each: an ingredient can list more products (a single
- * pack and a multipack); the first is the one the app selects.
+ * The ingredients, one product each: an ingredient can list more products (a single pack and a
+ * multipack); the first available one is the one the app selects. An ingredient without an
+ * available product stays in the list, marked as unavailable.
  */
 function mapIngredients(recipe: RecipeDetails): RecipeIngredient[] {
-  const seen = new Set<string>();
-  return recipe.ingredients.flatMap((ingredient) => {
-    if (ingredient.status !== "ACTIVE" || !ingredient.sellingUnitId) return [];
-    if (seen.has(ingredient.ingredientId)) return [];
-    seen.add(ingredient.ingredientId);
-    return [
-      {
-        id: ingredient.sellingUnitId,
-        ingredientId: ingredient.ingredientId,
-        name: ingredient.name ?? "",
-        imageId: ingredient.imageId,
-        displayPrice: ingredient.price ?? 0,
-        unitQuantity: ingredient.unitQuantity ?? "",
-        maxCount: DEFAULT_MAX_COUNT,
-        quantity: ingredient.quantity,
-        isCondiment: !ingredient.checked,
-        recipeQuantityText: ingredient.neededText,
-        originalPrice: ingredient.originalPrice,
-        priceRanges:
-          ingredient.priceRanges?.map((tier) => ({
-            quantity: tier.from_quantity,
-            pricePerUnit: tier.price,
-          })) ?? null,
-      },
-    ];
-  });
+  const byId = new Map<string, RecipeDetails["ingredients"][number]>();
+  for (const ingredient of recipe.ingredients) {
+    if (!ingredient.sellingUnitId) continue;
+    const current = byId.get(ingredient.ingredientId);
+    if (!current || (!isOrderable(current) && isOrderable(ingredient))) {
+      byId.set(ingredient.ingredientId, ingredient);
+    }
+  }
+  return [...byId.values()].map((ingredient) => ({
+    id: ingredient.sellingUnitId,
+    ingredientId: ingredient.ingredientId,
+    name: ingredient.name ?? "",
+    imageId: ingredient.imageId,
+    displayPrice: ingredient.price ?? 0,
+    unitQuantity: ingredient.unitQuantity ?? "",
+    maxCount: DEFAULT_MAX_COUNT,
+    quantity: ingredient.quantity,
+    isCondiment: !ingredient.checked,
+    recipeQuantityText: ingredient.neededText,
+    originalPrice: ingredient.originalPrice,
+    priceRanges:
+      ingredient.priceRanges?.map((tier) => ({
+        quantity: tier.from_quantity,
+        pricePerUnit: tier.price,
+      })) ?? null,
+    isUnavailable: !isOrderable(ingredient),
+    unavailableReason: ingredient.unavailableReason,
+  }));
 }
 
 export function mapRecipeDetails(recipe: RecipeDetails): RecipeDetail {

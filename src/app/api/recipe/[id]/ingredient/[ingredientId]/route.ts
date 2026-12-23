@@ -2,10 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 
 import { isApiAuthError } from "@/lib/core/api-error";
 import { readAuthToken, readCountryCode } from "@/lib/core/auth";
-import { buildPicnicClient, getFusionPage } from "@/lib/core/picnic-client";
+import { buildPicnicClient } from "@/lib/core/picnic-client";
 import type { PicnicClientInstance } from "@/lib/core/picnic-client";
 import type { IngredientEditApiResponse, IngredientEditData } from "@/lib/core/types";
-import { parseIngredientEdit } from "@/lib/recipe/parse-ingredient-edit";
+import { mapIngredientEditor } from "@/lib/recipe/map-ingredient-editor";
 
 const RECIPE_ID_RE = /^[0-9a-f]{24}$/;
 /** PIM ingredients are UUIDs; user-defined ones are 32 hex chars without dashes. */
@@ -18,18 +18,15 @@ function clampPortions(value: number | null): number {
   return value !== null && Number.isFinite(value) && value > 0 ? Math.floor(value) : 1;
 }
 
-function fetchEditPage(
+function fetchIngredientEdit(
   client: PicnicClientInstance,
   recipeId: string,
   ingredientId: string,
   portions: number
-): Promise<unknown> {
-  return getFusionPage(
-    client,
-    `selling-group-component-edit-page?ingredient_id=${encodeURIComponent(
-      ingredientId
-    )}&selling_group_id=${encodeURIComponent(recipeId)}&portions=${portions}`
-  );
+): Promise<IngredientEditData> {
+  return client.recipe
+    .getRecipeIngredientEditor(recipeId, ingredientId, portions)
+    .then(mapIngredientEditor);
 }
 
 function validate(
@@ -61,8 +58,7 @@ export async function GET(
     const client = buildPicnicClient(checked.token, readCountryCode(request));
     const portionsParam = request.nextUrl.searchParams.get("portions");
     const portions = clampPortions(portionsParam ? parseInt(portionsParam, 10) : null);
-    const rawPage = await fetchEditPage(client, id, ingredientId, portions);
-    return NextResponse.json(parseIngredientEdit(rawPage, ingredientId));
+    return NextResponse.json(await fetchIngredientEdit(client, id, ingredientId, portions));
   } catch (error) {
     if (isApiAuthError(error)) {
       return NextResponse.json({ error: "Your token has expired" }, { status: 401 });
@@ -80,8 +76,12 @@ function resolveSwapType(
   parsed: IngredientEditData,
   selectedIds: string[]
 ): "WITHIN_SELLING_GROUP_COMPONENT" | "POPULAR_SELECTION" | "SEARCH_SELECTION" {
-  const ownIds = parsed.groups[0]?.alternatives.map((a) => a.id) ?? [];
-  const suggestedIds = parsed.groups.slice(1).flatMap((g) => g.alternatives.map((a) => a.id));
+  const idsIn = (isSuggestion: boolean) =>
+    parsed.groups
+      .filter((group) => group.isSuggestion === isSuggestion)
+      .flatMap((group) => group.alternatives.map((a) => a.id));
+  const ownIds = idsIn(false);
+  const suggestedIds = idsIn(true);
   const originalIds = Object.keys(parsed.selected);
 
   const areSameSellingUnits = selectedIds.every((selectedId) => originalIds.includes(selectedId));
@@ -129,10 +129,7 @@ export async function POST(
 
     // Re-read the page server-side so the swap type is derived from Picnic's own
     // grouping rather than from whatever the client claims.
-    const parsed = parseIngredientEdit(
-      await fetchEditPage(client, id, ingredientId, portions),
-      ingredientId
-    );
+    const parsed = await fetchIngredientEdit(client, id, ingredientId, portions);
     const swapType = resolveSwapType(parsed, selectedIds);
 
     // Mirrors the app: when the selection stays within the units already saved and
