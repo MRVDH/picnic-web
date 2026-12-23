@@ -664,6 +664,8 @@ export type IngredientAlternative = {
 
 export type IngredientAlternativeGroup = {
   title: string;
+  /** Suggestions rather than the ingredient's own variants */
+  isSuggestion: boolean;
   alternatives: IngredientAlternative[];
 };
 
@@ -671,7 +673,6 @@ export type IngredientEditData = {
   ingredientId: string;
   /** e.g. "125 g nach dem Originalrezept"; empty when the page omits it */
   subtitle: string;
-  /** First group is the ingredient's own variants; later groups are suggestions */
   groups: IngredientAlternativeGroup[];
   /** selling_unit_id -> quantity, as currently saved on the account */
   selected: Record<string, number>;
