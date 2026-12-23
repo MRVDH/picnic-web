@@ -80,12 +80,37 @@ describe("consolidateForDisplay", () => {
     expect(items.map((item) => item.ownerSellingUnitId)).toEqual(["reis"]);
   });
 
-  it("leaves out unavailable ingredients", () => {
-    const { items } = consolidateForDisplay([
-      recipe("r1", [ingredient({ id: "kohl", isUnavailable: true }), ingredient({ id: "reis" })]),
+  it("lists unavailable ingredients apart with the reason, without buying them", () => {
+    const kohl = ingredient({
+      id: "kohl",
+      isUnavailable: true,
+      unavailableReason: "Morgen nicht verfügbar",
+    });
+    const { items, unavailableItems, packagesSaved, totalPriceCents } = consolidateForDisplay([
+      recipe("r1", [kohl, ingredient({ id: "reis" })]),
+      recipe("r2", [kohl]),
     ]);
 
     expect(items.map((item) => item.ownerSellingUnitId)).toEqual(["reis"]);
+    expect(unavailableItems).toEqual([
+      {
+        id: "kohl",
+        name: "kohl",
+        imageId: null,
+        unavailableReason: "Morgen nicht verfügbar",
+        usedInRecipeIds: ["r1", "r2"],
+      },
+    ]);
+    expect(packagesSaved).toBe(0);
+    expect(totalPriceCents).toBe(100);
+  });
+
+  it("leaves out unavailable condiments, like the other condiments", () => {
+    const { unavailableItems } = consolidateForDisplay([
+      recipe("r1", [ingredient({ id: "salz", isCondiment: true, isUnavailable: true })]),
+    ]);
+
+    expect(unavailableItems).toEqual([]);
   });
 
   it("buys a whole package when the need can't be derived", () => {

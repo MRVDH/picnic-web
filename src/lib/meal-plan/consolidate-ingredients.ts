@@ -1,4 +1,4 @@
-import type { MealPlanShoppingItem, RecipeDetail } from "@/lib/core/types";
+import type { MealPlanShoppingItem, MealPlanUnavailableItem, RecipeDetail } from "@/lib/core/types";
 import { packageFraction } from "@/lib/meal-plan/package-fraction";
 
 type IngredientGroup = {
@@ -100,6 +100,29 @@ function buildIngredientGroups(recipes: RecipeDetail[]): IngredientGroup[] {
   }));
 }
 
+/** The unavailable non-condiment ingredients across `recipes`, one entry per product. */
+function collectUnavailableItems(recipes: RecipeDetail[]): MealPlanUnavailableItem[] {
+  const items = new Map<string, MealPlanUnavailableItem>();
+  for (const recipe of recipes) {
+    for (const ing of recipe.ingredients) {
+      if (ing.isCondiment || !ing.isUnavailable) continue;
+      const existing = items.get(ing.id);
+      if (!existing) {
+        items.set(ing.id, {
+          id: ing.id,
+          name: ing.name,
+          imageId: ing.imageId,
+          unavailableReason: ing.unavailableReason,
+          usedInRecipeIds: [recipe.id],
+        });
+      } else if (!existing.usedInRecipeIds.includes(recipe.id)) {
+        existing.usedInRecipeIds.push(recipe.id);
+      }
+    }
+  }
+  return [...items.values()];
+}
+
 /**
  * Compute packages saved and total price from ingredient groups.
  * Private helper used by both scoreCombination and consolidateForDisplay
@@ -133,10 +156,12 @@ export function scoreCombination(recipes: RecipeDetail[]): {
 
 /**
  * Full consolidated shopping list for display: one line per ingredient
- * (shared or not), called once for the chosen plan.
+ * (shared or not), called once for the chosen plan. Unavailable ingredients are
+ * listed apart: they can't be bought, so they count in neither score.
  */
 export function consolidateForDisplay(recipes: RecipeDetail[]): {
   items: MealPlanShoppingItem[];
+  unavailableItems: MealPlanUnavailableItem[];
   packagesSaved: number;
   totalPriceCents: number;
 } {
@@ -152,5 +177,10 @@ export function consolidateForDisplay(recipes: RecipeDetail[]): {
     usedInRecipeIds: g.usedInRecipeIds,
   }));
   const { packagesSaved, totalPriceCents } = computeScore(groups);
-  return { items, packagesSaved, totalPriceCents };
+  return {
+    items,
+    unavailableItems: collectUnavailableItems(recipes),
+    packagesSaved,
+    totalPriceCents,
+  };
 }
