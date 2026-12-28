@@ -21,8 +21,8 @@ type PageState =
 
 /**
  * The Pakketservice page, mirroring the app's parcels-overview-page-root.
- * Every text comes from Picnic. Rows open the parcel's tracking page; the
- * app's "Pakketje aanmelden" button (registering a parcel) is left out for now.
+ * Every text comes from Picnic. Rows open the parcel's tracking page and the
+ * button registers a parcel.
  */
 export default function ParcelsPage() {
   const t = useTranslations();
@@ -95,6 +95,15 @@ function ParcelsContent({ page }: { page: ParcelsPageData }) {
             </ul>
           </section>
         )
+      )}
+
+      {page.registerLabel && (
+        <Link
+          href="/parcels/register"
+          className="bg-picnic-red hover:bg-picnic-red-dark mt-8 flex min-h-12 items-center justify-center rounded-xl px-4 py-3 font-semibold text-white transition-colors"
+        >
+          {page.registerLabel}
+        </Link>
       )}
     </>
   );

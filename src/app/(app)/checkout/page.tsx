@@ -17,12 +17,17 @@ import { useTranslations } from "@/contexts/country-context";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { loadCart } from "@/lib/cart/load-cart";
 import { isMinimumOrderMet } from "@/lib/cart/minimum-order";
+import { rememberCheckout, resumeCheckout } from "@/lib/checkout/started-checkout";
 import type {
   CheckoutIssueData,
   CheckoutStartData,
   PaymentProfileData,
 } from "@/lib/core/checkout-types";
-import { CHECKOUT_STORAGE_KEY, TOKEN_EXPIRED_REDIRECT } from "@/lib/core/constants";
+import {
+  CHECKOUT_STORAGE_KEY,
+  STARTED_CHECKOUT_STORAGE_KEY,
+  TOKEN_EXPIRED_REDIRECT,
+} from "@/lib/core/constants";
 import type { ApiErrorResponse, CartData } from "@/lib/core/types";
 
 type CheckoutSession = {
@@ -81,6 +86,7 @@ export default function CheckoutPage() {
         paymentProfile = (await profileRes.json()) as PaymentProfileData;
       }
 
+      setCheckout(await resumeCheckout(cart));
       setPageState({ status: "ready", cart, paymentProfile });
     } catch {
       setPageState({ status: "error", message: t.checkoutLoadError });
@@ -126,7 +132,9 @@ export default function CheckoutPage() {
           return;
         }
 
-        setCheckout(data as CheckoutStartData);
+        const started = data as CheckoutStartData;
+        rememberCheckout(started, pageState.cart);
+        setCheckout(started);
       } catch {
         setToast(t.checkoutStartError);
       } finally {
@@ -175,6 +183,7 @@ export default function CheckoutPage() {
     setCheckout(null);
     setIssue(null);
     sessionStorage.removeItem(CHECKOUT_STORAGE_KEY);
+    sessionStorage.removeItem(STARTED_CHECKOUT_STORAGE_KEY);
   }, []);
 
   return (
@@ -234,6 +243,7 @@ export default function CheckoutPage() {
                 checkout={checkout}
                 paymentProfile={pageState.paymentProfile}
                 loading={actionLoading}
+                onCheckoutChange={setCheckout}
                 onPay={() => void initiatePayment()}
                 onCancel={() => void cancelCheckoutFlow()}
               />

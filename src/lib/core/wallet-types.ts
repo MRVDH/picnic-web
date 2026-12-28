@@ -98,3 +98,18 @@ export type TransactionDetailData = {
 export type WalletApiResponse = WalletPageData;
 export type BalanceApiResponse = BalancePageData;
 export type TransactionDetailApiResponse = TransactionDetailData;
+
+/** A delivery that still has to be paid ("Openstaande bedragen"). */
+export type DebtData = {
+  deliveryId: string;
+  /** Localized, e.g. "12 maart". */
+  dateText: string;
+  /** In cents. */
+  amount: number;
+  /** Whether the payment that failed was a direct debit. */
+  isDirectDebit: boolean;
+  /** Whether Picnic is waiting for a payment the user already started. */
+  isPending: boolean;
+};
+
+export type DebtsApiResponse = { debts: DebtData[] };

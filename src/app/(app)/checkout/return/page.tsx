@@ -10,8 +10,11 @@ import { ErrorView } from "@/components/ui/error-view";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import { useTranslations } from "@/contexts/country-context";
 import { usePageTitle } from "@/hooks/use-page-title";
-import { CHECKOUT_STORAGE_KEY } from "@/lib/core/constants";
-import { TOKEN_EXPIRED_REDIRECT } from "@/lib/core/constants";
+import {
+  CHECKOUT_STORAGE_KEY,
+  STARTED_CHECKOUT_STORAGE_KEY,
+  TOKEN_EXPIRED_REDIRECT,
+} from "@/lib/core/constants";
 import type { ApiErrorResponse } from "@/lib/core/types";
 
 const POLL_INTERVAL_MS = 3000;
@@ -109,6 +112,7 @@ export default function CheckoutReturnPage() {
 
         const data = (await res.json()) as ApiErrorResponse & { success?: boolean };
         sessionStorage.removeItem(CHECKOUT_STORAGE_KEY);
+        sessionStorage.removeItem(STARTED_CHECKOUT_STORAGE_KEY);
 
         if (!res.ok || data.error) {
           setToast(data.error ?? t.checkoutConfirmError);
@@ -134,6 +138,7 @@ export default function CheckoutReturnPage() {
         body: JSON.stringify({ transactionId: session.transactionId }),
       });
       sessionStorage.removeItem(CHECKOUT_STORAGE_KEY);
+      sessionStorage.removeItem(STARTED_CHECKOUT_STORAGE_KEY);
       router.replace("/cart");
     } catch {
       setToast(t.checkoutCancelError);

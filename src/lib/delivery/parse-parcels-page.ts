@@ -3,6 +3,7 @@
 // statuses, dates) come localized from Picnic, so the pages only need a
 // layout on our side.
 import type {
+  ParcelCarrier,
   ParcelDetailData,
   ParcelRow,
   ParcelSection,
@@ -23,6 +24,11 @@ const SECTION_HEADER_PATTERN = /^parcel-item-header-\d+$/;
 const PARCEL_ROW_PATTERN = /^parcel-item-\d+-\d+$/;
 const PARCEL_ID_PATTERN = /[;,]parcel_id=([^,;&]+)/;
 const ROW_TITLE_SIZE = 16;
+
+/** The page to choose a carrier for a new parcel. */
+export const CARRIERS_PAGE_ID = "parcel-vendor-selection-page-root";
+const PAGE_ID_PATTERN = /store\/page;id=([\w-]+)/;
+const CARRIER_ID_PATTERN = /barcode-scanner;handler-id=(\w+)/;
 
 const DETAIL_HEADER_ID = "parcels-tracker-header";
 const DETAIL_TRACKER_ID = "parcel-tracker-view";
@@ -52,7 +58,38 @@ export function parseParcelsPage(rawPage: unknown): ParcelsPageData {
     }
   }
 
-  return { title, subtitle, sections };
+  const registerButton = findTouchables(rawPage).find((node) =>
+    findTarget(node)?.includes(CARRIERS_PAGE_ID)
+  );
+  const registerLabel = cleanMarkdown(collectMarkdowns(registerButton)[0] ?? "") || null;
+
+  return { title, subtitle, sections, registerLabel };
+}
+
+/**
+ * Parse the raw parcel-vendor-selection-page-root Fusion page ("Kies je vervoerder"): one card
+ * per carrier, which opens the carrier's own page. `pageId` is that page.
+ */
+export function parseCarriersPage(rawPage: unknown): {
+  title: string;
+  carriers: (Omit<ParcelCarrier, "id"> & { pageId: string })[];
+} {
+  const title = (rawPage as { header?: { title?: unknown } } | null)?.header?.title;
+  const carriers = findTouchables(rawPage).flatMap((card) => {
+    const pageId = PAGE_ID_PATTERN.exec(findTarget(card) ?? "")?.[1];
+    const [name, subtitle = ""] = collectMarkdowns(card).map(cleanMarkdown);
+    return pageId && name ? [{ pageId, name, subtitle, imageId: findImageId(card) }] : [];
+  });
+  return { title: readString(title) ?? "", carriers };
+}
+
+/** The carrier's id on its own page, from the link that opens the barcode scanner. */
+export function parseCarrierId(rawPage: unknown): string | null {
+  for (const node of findTouchables(rawPage)) {
+    const id = CARRIER_ID_PATTERN.exec(findTarget(node) ?? "")?.[1];
+    if (id) return id;
+  }
+  return null;
 }
 
 /**
@@ -190,6 +227,27 @@ function findCopyAction(node: unknown): { text: string; message: string | null }
 }
 
 // ─── Shared helpers ──────────────────────────────────────────────────────────
+
+/** TOUCHABLE nodes that open something, in document order. */
+function findTouchables(node: unknown, out: PmlNode[] = []): PmlNode[] {
+  if (typeof node !== "object" || node === null) return out;
+  const record = node as PmlNode;
+  if (record.type === "TOUCHABLE" && record.onPress) out.push(record);
+  else for (const value of Object.values(record)) findTouchables(value, out);
+  return out;
+}
+
+/** The id of the first IMAGE in the subtree. */
+function findImageId(node: unknown): string | null {
+  if (typeof node !== "object" || node === null) return null;
+  const record = node as PmlNode;
+  if (record.type === "IMAGE") return readString((record.source as { id?: unknown } | null)?.id);
+  for (const value of Object.values(record)) {
+    const id = findImageId(value);
+    if (id) return id;
+  }
+  return null;
+}
 
 type RichText = { markdown: string; size: number | null };
 

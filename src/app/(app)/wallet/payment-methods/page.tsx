@@ -1,19 +1,26 @@
 "use client";
 
+import { useState } from "react";
+
 import Image from "next/image";
 
-import { BackLink } from "@/components/ui/back-link";
+import { CartToast } from "@/components/cart/cart-toast";
+import { ConfirmModal } from "@/components/ui/confirm-modal";
 import { ErrorView } from "@/components/ui/error-view";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
+import { RadioDot } from "@/components/ui/radio-dot";
+import { SubPage } from "@/components/ui/sub-page";
+import { AddPaymentMethod } from "@/components/wallet/add-payment-method";
 import { useTranslations } from "@/contexts/country-context";
 import { useApiResource } from "@/hooks/use-api-resource";
-import { usePageTitle } from "@/hooks/use-page-title";
+import { callApi } from "@/lib/core/call-api";
 import type { PaymentProfileApiResponse } from "@/lib/core/checkout-types";
 
+type StoredOption = PaymentProfileApiResponse["storedOptions"][number];
+
 /**
- * The payment methods page ("Betaling" in the app), read-only: it lists the
- * stored payment methods and marks the preferred one. Adding, removing and
- * switching methods are left out for now.
+ * The payment methods page ("Betaling" in the app): choose the preferred method, remove one or
+ * add one. Cards can't be added here, because the app stores them in a separate card vault.
  */
 export default function WalletPaymentMethodsPage() {
   const t = useTranslations();
@@ -21,22 +28,34 @@ export default function WalletPaymentMethodsPage() {
     "/api/cart/checkout/payment-profile",
     t.walletLoadError
   );
-  usePageTitle(t.walletPaymentTitle);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [toDelete, setToDelete] = useState<StoredOption | null>(null);
 
+  async function change(request: () => Promise<unknown>) {
+    setSaving(true);
+    try {
+      await request();
+      retry();
+    } catch {
+      setError(t.saveError);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const optionUrl = (id: string) => `/api/wallet/payment-options/${encodeURIComponent(id)}`;
   const profile = state.status === "success" ? state.data : null;
 
   return (
-    <div className="flex min-h-full flex-1 flex-col">
-      <main className="mx-auto w-full max-w-3xl flex-1 px-6 py-8">
-        <BackLink fallbackHref="/wallet">{t.backButton}</BackLink>
+    <SubPage title={t.walletPaymentTitle} backHref="/wallet">
+      <CartToast message={error} onDismiss={() => setError(null)} variant="error" />
+      {state.status === "loading" && <LoadingSpinner />}
+      {state.status === "error" && <ErrorView message={state.message} onRetry={retry} />}
 
-        <h1 className="text-foreground text-2xl font-bold">{t.walletPaymentTitle}</h1>
-
-        {state.status === "loading" && <LoadingSpinner />}
-        {state.status === "error" && <ErrorView message={state.message} onRetry={retry} />}
-
-        {profile && (
-          <section className="mt-8">
+      {profile && (
+        <>
+          <section>
             <h2 className="text-foreground mb-2 text-xl font-bold">{t.walletYourPaymentMethod}</h2>
             {profile.storedOptions.length === 0 ? (
               <p className="text-text-muted text-sm">{t.walletNoPaymentMethod}</p>
@@ -45,37 +64,78 @@ export default function WalletPaymentMethodsPage() {
                 {profile.storedOptions.map((option) => {
                   const preferred = option.id === profile.preferredPaymentOptionId;
                   return (
-                    <li key={option.id} className="flex items-center gap-4 py-4">
-                      <span
-                        aria-hidden="true"
-                        className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${preferred ? "border-[#4B8505]" : "border-gray-300"}`}
+                    <li key={option.id} className="flex items-center gap-4">
+                      <button
+                        type="button"
+                        aria-pressed={preferred}
+                        disabled={saving}
+                        onClick={() => {
+                          if (!preferred) void change(() => callApi(optionUrl(option.id), "PUT"));
+                        }}
+                        className="flex min-w-0 flex-1 items-center gap-4 py-4 text-left disabled:opacity-50"
                       >
-                        {preferred && <span className="h-2.5 w-2.5 rounded-full bg-[#4B8505]" />}
-                      </span>
-                      {option.iconUrl && (
-                        <Image
-                          src={option.iconUrl}
-                          alt=""
-                          width={44}
-                          height={32}
-                          unoptimized
-                          className="h-8 w-11 shrink-0 object-contain"
-                        />
-                      )}
-                      <div className="min-w-0">
-                        <p className="text-foreground">{option.displayName}</p>
-                        {option.account && (
-                          <p className="text-text-muted text-sm">{option.account}</p>
+                        <RadioDot selected={preferred} />
+                        {option.iconUrl && (
+                          <Image
+                            src={option.iconUrl}
+                            alt=""
+                            width={44}
+                            height={32}
+                            unoptimized
+                            className="h-8 w-11 shrink-0 object-contain"
+                          />
                         )}
-                      </div>
+                        <span className="min-w-0">
+                          <span className="text-foreground block">{option.displayName}</span>
+                          {option.account && (
+                            <span className="text-text-muted block text-sm">{option.account}</span>
+                          )}
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        disabled={saving}
+                        onClick={() => setToDelete(option)}
+                        className="text-picnic-red text-sm font-medium hover:underline disabled:opacity-50"
+                      >
+                        {t.deleteButton}
+                      </button>
                     </li>
                   );
                 })}
               </ul>
             )}
           </section>
-        )}
-      </main>
-    </div>
+
+          {profile.addableMethods.length > 0 && (
+            <AddPaymentMethod
+              // A new form after a method was added.
+              key={profile.storedOptions.length}
+              methods={profile.addableMethods}
+              disabled={saving}
+              onAdd={({ paymentMethod, brand }, iban) =>
+                void change(() =>
+                  callApi("/api/wallet/payment-options", "POST", { paymentMethod, brand, iban })
+                )
+              }
+            />
+          )}
+        </>
+      )}
+
+      {toDelete && (
+        <ConfirmModal
+          title={t.paymentDeleteTitle}
+          message={t.paymentDeleteBody}
+          confirmLabel={t.deleteButton}
+          cancelLabel={t.cancelButton}
+          onConfirm={() => {
+            void change(() => callApi(optionUrl(toDelete.id), "DELETE"));
+            setToDelete(null);
+          }}
+          onCancel={() => setToDelete(null)}
+        />
+      )}
+    </SubPage>
   );
 }

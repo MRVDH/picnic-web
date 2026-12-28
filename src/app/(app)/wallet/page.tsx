@@ -7,6 +7,7 @@ import { ChevronRightIcon } from "@/components/layout/nav-icons";
 import { ErrorView } from "@/components/ui/error-view";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import { BalanceCard } from "@/components/wallet/balance-card";
+import { DebtsSection } from "@/components/wallet/debts-section";
 import { useTranslations } from "@/contexts/country-context";
 import { useApiResource } from "@/hooks/use-api-resource";
 import { usePageTitle } from "@/hooks/use-page-title";
@@ -60,6 +61,8 @@ export default function WalletPage() {
                 </span>
               </Link>
             )}
+
+            <DebtsSection />
 
             {wallet.payments.length > 0 && (
               <section className="mt-6">

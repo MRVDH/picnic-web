@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 
+import Link from "next/link";
 import { useParams } from "next/navigation";
 
 import { CartItemCard } from "@/components/cart/cart-item";
@@ -9,6 +10,7 @@ import { CartToast } from "@/components/cart/cart-toast";
 import { OrderSummary } from "@/components/cart/order-summary";
 import { DeliveryRating } from "@/components/delivery/delivery-rating";
 import { DeliveryTrackingPanel } from "@/components/delivery/delivery-tracking-panel";
+import { TipDriver } from "@/components/delivery/tip-driver";
 import { BackLink } from "@/components/ui/back-link";
 import { ConfirmModal } from "@/components/ui/confirm-modal";
 import { ErrorView } from "@/components/ui/error-view";
@@ -280,11 +282,21 @@ export default function DeliveryDetailPage() {
                   {t.deliveriesInvoiceButton}
                 </button>
               )}
+              {delivery.status === "COMPLETED" && (
+                <Link
+                  href={`/deliveries/${encodeURIComponent(delivery.id)}/issue`}
+                  className="border-card-border rounded-md border px-4 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50"
+                >
+                  {t.issueReportButton}
+                </Link>
+              )}
             </div>
 
             {delivery.status === "COMPLETED" && !rated && (
               <DeliveryRating onSubmit={handleRate} disabled={actionLoading} />
             )}
+
+            {delivery.status === "COMPLETED" && <TipDriver deliveryId={delivery.id} />}
           </div>
         )}
       </main>

@@ -119,6 +119,8 @@ export type ParcelsPageData = {
   title: string;
   subtitle: string;
   sections: ParcelSection[];
+  /** The label of the button to register a parcel, or null when Picnic doesn't show it. */
+  registerLabel: string | null;
 };
 
 /** One step of a parcel's tracking timeline, e.g. "Opgehaald door Picnic". */
@@ -162,3 +164,51 @@ export type DeliveryTrackingApiResponse = DeliveryTrackingData;
 export type ParcelsApiResponse = ParcelsPageData;
 
 export type ParcelDetailApiResponse = ParcelDetailData;
+
+/** Whether and how much the user can tip the driver. Amounts are in cents. */
+export type TipConfigData = {
+  allowed: boolean;
+  runnerName: string | null;
+  runnerImageUrl: string | null;
+  amounts: number[];
+  limits: { min: number; max: number };
+};
+
+/** A product with a problem, as the user reports it. */
+export type ReportedArticle = {
+  articleId: string;
+  name: string;
+  quantity: number;
+  /** How many the user ordered. */
+  total: number;
+  type: "NOT_PRESENT" | "LOW_QUALITY";
+  /** Picnic's ids of what is wrong, for LOW_QUALITY. */
+  classificationIds: string[];
+  comment: string;
+};
+
+export type IssueResolution = "FREE_IN_BASKET" | "REFUND" | "REPORT" | "FORCED_REPORT";
+
+/** The body of the issue routes. Without articles the problem is about the whole delivery. */
+export type IssueInput = {
+  articles: ReportedArticle[];
+  text?: string;
+  reason?: "TOO_LATE" | "UNKNOWN";
+};
+
+export type IssueClassification = { id: string; label: string };
+
+/** The carriers that take a parcel ("Kies je vervoerder"), with Picnic's texts. */
+export type ParcelCarrier = {
+  /** Picnic's id, e.g. "POST_NL". */
+  id: string;
+  name: string;
+  subtitle: string;
+  imageId: string | null;
+};
+export type ParcelCarriersData = { title: string; carriers: ParcelCarrier[] };
+
+/** How registering a parcel went; the rejections are the ones the app has a dialog for. */
+export type ParcelRegistrationResult = {
+  result: "registered" | "rejected" | "picked_up" | "invalid";
+};
