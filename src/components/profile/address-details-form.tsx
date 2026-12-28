@@ -38,7 +38,7 @@ export function AddressDetailsForm({ details, fields, saving, onSave }: AddressD
   const shows = (field: string) => fields.includes(field);
 
   const codeLabels: Record<string, string> = {
-    HOUSE: t.addressAccessCodesHouse,
+    HOUSE: t.addressAccessCodeLabel,
     GATE: t.addressGate,
     FIRST_DOOR: t.addressFirstDoor,
     SECOND_DOOR: t.addressSecondDoor,

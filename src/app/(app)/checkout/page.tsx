@@ -217,14 +217,15 @@ export default function CheckoutPage() {
             />
 
             <OrderSummary
-              totalPrice={pageState.cart.totalPrice}
+              // The started order's total: a coupon code changes it.
+              totalPrice={checkout?.totalPrice ?? pageState.cart.totalPrice}
               totalCount={pageState.cart.totalCount}
               promoSavings={pageState.cart.promoSavings}
               depositTotal={pageState.cart.depositTotal}
               depositBreakdown={pageState.cart.depositBreakdown}
               membershipSavings={pageState.cart.membershipSavings}
               fees={pageState.cart.fees}
-              minimumOrderValue={pageState.cart.minimumOrderValue}
+              minimumOrderValue={checkout ? null : pageState.cart.minimumOrderValue}
             />
 
             {!checkout && (

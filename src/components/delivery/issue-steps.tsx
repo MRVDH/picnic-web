@@ -56,14 +56,27 @@ function ProductImage({ product }: { product: IssueProduct }) {
   );
 }
 
-/** "Wat is er mis?": a product, the delivery time or something else. */
-export function ChooseKind({ onChoose }: { onChoose: (kind: IssueKind) => void }) {
+/**
+ * "Wat is er mis?": a product, the delivery time or something else. Next to reported products only
+ * another product can be added: the other two are a report of their own.
+ */
+export function ChooseKind({
+  onlyProducts,
+  onChoose,
+}: {
+  onlyProducts: boolean;
+  onChoose: (kind: IssueKind) => void;
+}) {
   const t = useTranslations();
   const kinds: [IssueKind, string][] = [
     ["NOT_PRESENT", t.issueMissing],
     ["LOW_QUALITY", t.issueQuality],
-    ["TOO_LATE", t.issueLate],
-    ["UNKNOWN", t.issueOther],
+    ...(onlyProducts
+      ? []
+      : ([
+          ["TOO_LATE", t.issueLate],
+          ["UNKNOWN", t.issueOther],
+        ] satisfies [IssueKind, string][])),
   ];
   return (
     <RowList>

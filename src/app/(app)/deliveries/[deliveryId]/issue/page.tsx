@@ -83,7 +83,7 @@ export default function DeliveryIssuePage() {
       photos: [],
     };
     setDrafts((previous) => [...previous.filter((d) => d.articleId !== product.id), draft]);
-    setSteps([{ name: "kind" }, { name: "overview" }]);
+    setSteps([{ name: "overview" }]);
   }
 
   function chooseQuantity(kind: ArticleKind, product: IssueProduct, quantity: number) {
@@ -134,7 +134,7 @@ export default function DeliveryIssuePage() {
     }
   }
 
-  const { title, subtitle } = stepTexts(step, t);
+  const { title, subtitle } = stepTexts(step, drafts.length > 0, t);
 
   return (
     <SubPage
@@ -149,6 +149,7 @@ export default function DeliveryIssuePage() {
 
       {state.status === "success" && step.name === "kind" && (
         <ChooseKind
+          onlyProducts={drafts.length > 0}
           onChoose={(kind) =>
             kind === "NOT_PRESENT" || kind === "LOW_QUALITY"
               ? goTo({ name: "product", kind })
@@ -192,7 +193,10 @@ export default function DeliveryIssuePage() {
         <IssueOverview
           drafts={drafts}
           loading={sending}
-          onChange={setDrafts}
+          onChange={(changed) => {
+            setDrafts(changed);
+            if (changed.length === 0) setSteps([{ name: "kind" }]);
+          }}
           onAddAnother={() => goTo({ name: "kind" })}
           onSend={() => void loadResolutions()}
         />
@@ -222,11 +226,14 @@ export default function DeliveryIssuePage() {
 
 function stepTexts(
   step: Step,
+  hasDrafts: boolean,
   t: ReturnType<typeof useTranslations>
 ): { title: string; subtitle?: string } {
   switch (step.name) {
     case "kind":
-      return { title: t.issueTitle, subtitle: t.issueSubtitle };
+      return hasDrafts
+        ? { title: t.issueAnotherTitle }
+        : { title: t.issueTitle, subtitle: t.issueSubtitle };
     case "product":
       return {
         title: step.kind === "NOT_PRESENT" ? t.issueMissing : t.issueQuality,
