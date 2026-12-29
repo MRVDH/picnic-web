@@ -202,6 +202,14 @@ export type CategoryProductsApiResponse = {
   cmfPage?: CmfPage;
 };
 
+/**
+ * What the search page shows before a search (GET /api/search/landing): a CMF page with
+ * shortcuts and stores, or the category tree for accounts without that page.
+ */
+export type SearchLanding =
+  | { format: "cmf"; page: CmfPage }
+  | { format: "rsc"; page: RscPageModel };
+
 /** A promotion on several products, shown as a card on the promotions page. */
 export type PromotionGroupCard = {
   /** The promotion group id, for `/promotions/<id>`. */

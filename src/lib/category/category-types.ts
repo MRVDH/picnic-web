@@ -1,7 +1,7 @@
-/** A subcategory, or the promotions of a category ("Acties"), as listed on a category page. */
+/** An entry of a category page: a subcategory, its promotions ("Acties"), or a category of a store. */
 export type CategoryItem = {
-  /** The subcategory id, or `promotions-<categoryId>` for the promotions of the category. */
-  id: string;
+  /** The web page it opens. */
+  href: string;
   name: string;
   imageId: string;
 };
