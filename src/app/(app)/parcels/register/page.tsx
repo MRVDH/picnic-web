@@ -63,6 +63,9 @@ export default function RegisterParcelPage() {
   );
 }
 
+/** Page images are only served at this size. */
+const CARRIER_IMAGE_SIZE = "1250x1250";
+
 function CarrierCard({ carrier, onClick }: { carrier: ParcelCarrier; onClick: () => void }) {
   const countryCode = useCountryCode();
   return (
@@ -73,7 +76,7 @@ function CarrierCard({ carrier, onClick }: { carrier: ParcelCarrier; onClick: ()
     >
       {carrier.imageId && (
         <Image
-          src={buildImageUrl(carrier.imageId, countryCode)}
+          src={buildImageUrl(carrier.imageId, countryCode, CARRIER_IMAGE_SIZE)}
           alt=""
           width={64}
           height={64}
