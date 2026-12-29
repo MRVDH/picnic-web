@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import Image from "next/image";
 import Link from "next/link";
 
 import { ChevronRightIcon, CloseIcon, UserIcon } from "@/components/layout/nav-icons";
@@ -95,9 +96,20 @@ export function AccountPanel({ open, onClose }: AccountPanelProps) {
       />
       <aside className="bg-card-bg absolute inset-y-0 right-0 flex w-full max-w-sm flex-col shadow-xl">
         <div className="flex items-start justify-between p-5">
-          <div className="flex items-center gap-4">
+          <Link href="/profile" onClick={onClose} className="flex items-center gap-4">
             <span className="relative flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-gray-100 text-gray-500">
-              <UserIcon className="h-8 w-8" />
+              {profile?.avatarUrl ? (
+                <Image
+                  src={profile.avatarUrl}
+                  alt=""
+                  width={56}
+                  height={56}
+                  unoptimized
+                  className="h-full w-full rounded-full object-cover"
+                />
+              ) : (
+                <UserIcon className="h-8 w-8" />
+              )}
               {profile?.hasMembership && (
                 <span
                   className="absolute -right-2 -bottom-1 rounded-md px-1.5 py-0.5 text-[10px] font-semibold text-white"
@@ -113,7 +125,7 @@ export function AccountPanel({ open, onClose }: AccountPanelProps) {
                 <p className="text-text-muted text-sm">{profile.addressLine}</p>
               )}
             </div>
-          </div>
+          </Link>
           <button
             type="button"
             onClick={onClose}

@@ -60,3 +60,36 @@ export type FamilyPageData = {
 };
 
 export type FamilyApiResponse = FamilyPageData;
+
+/** The user's avatar and Picnic's characters to choose from. */
+export type AvatarData = {
+  currentUrl: string;
+  isDefault: boolean;
+  options: { id: string; name: string; url: string }[];
+};
+
+/** What an access code opens, per building type. */
+export const ACCESS_CODE_TYPES = {
+  HOUSE: ["HOUSE"],
+  APARTMENT: ["GATE", "FIRST_DOOR", "SECOND_DOOR", "ELEVATOR"],
+} as const;
+
+/** The details that help the driver find the front door ("Adresgegevens"). */
+export type AddressDetails = {
+  buildingType: "HOUSE" | "APARTMENT";
+  buildingName: string;
+  /** 0 is the ground floor. */
+  floor: number | null;
+  apartmentNumber: string;
+  elevator: boolean | null;
+  intercom: string;
+  /** Codes by what they open, see ACCESS_CODE_TYPES. */
+  accessCodes: Record<string, string>;
+  instruction: string;
+};
+
+export type AddressDetailsData = {
+  details: AddressDetails;
+  /** The fields Picnic asks for in the user's country, by Picnic's names, e.g. "intercom". */
+  fields: string[];
+};

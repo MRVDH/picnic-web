@@ -6,6 +6,7 @@ import { ProductCard } from "@/components/product/product-card";
 import { PromotionGroupCard } from "@/components/product/promotion-group-card";
 import { RecipeCard } from "@/components/recipe/recipe-card";
 import { resolveColor } from "@/components/rsc/rsc-render-context";
+import { LaurelText } from "@/components/ui/laurel-text";
 import { LinkRow } from "@/components/ui/link-row";
 import { MaybeLink } from "@/components/ui/maybe-link";
 import { useCountryCode, useTranslations } from "@/contexts/country-context";
@@ -70,6 +71,7 @@ export function CmfItemView({ item, tokens }: { item: CmfItem; tokens: Record<st
 export function CmfLinkRow({ link, tokens }: { link: CmfLink; tokens: Record<string, string> }) {
   const title = [link.title, link.laurel].filter(Boolean).join(" ");
   const href = link.deeplink ? resolveDeepLinkRoute(link.deeplink, title) : null;
+  if (link.isCard) return <CmfLinkCard link={link} href={href} tokens={tokens} />;
   return (
     <LinkRow
       title={link.title}
@@ -81,6 +83,53 @@ export function CmfLinkRow({ link, tokens }: { link: CmfLink; tokens: Record<str
       isLast
       href={href}
     />
+  );
+}
+
+/** The app's compact version of a link: an image with the title, or the label in its place. */
+function CmfLinkCard({
+  link,
+  href,
+  tokens,
+}: {
+  link: CmfLink;
+  href: string | null;
+  tokens: Record<string, string>;
+}) {
+  const countryCode = useCountryCode();
+  return (
+    <MaybeLink
+      href={href}
+      className="flex min-w-0 items-center gap-2 rounded-xl"
+      hoverClassName="transition-opacity hover:opacity-80"
+    >
+      {link.imageId && (
+        <Image
+          src={buildImageUrl(link.imageId, countryCode)}
+          alt=""
+          width={64}
+          height={64}
+          unoptimized
+          className="h-16 w-16 shrink-0 rounded-xl bg-[#f8f5f2] object-contain"
+        />
+      )}
+      <span className="text-foreground line-clamp-3 min-w-0 text-[15px] leading-tight">
+        {link.label ? (
+          <span
+            className="inline-block rounded px-1.5 py-1"
+            style={{
+              backgroundColor: resolveColor(tokens, link.label.backgroundColor),
+              color: resolveColor(tokens, link.label.textColor),
+            }}
+          >
+            {link.label.text}
+          </span>
+        ) : (
+          link.title
+        )}
+        {link.laurel && <LaurelText text={link.laurel} tokens={tokens} />}
+      </span>
+    </MaybeLink>
   );
 }
 

@@ -16,6 +16,12 @@ export const MAX_TITLE_CONTEXT_LENGTH = 60;
 /** sessionStorage key for checkout payment session (order + transaction ids). */
 export const CHECKOUT_STORAGE_KEY = "picnic_checkout_session";
 
+/** sessionStorage key for the checkout that was started but not paid yet, to resume it. */
+export const STARTED_CHECKOUT_STORAGE_KEY = "picnic_started_checkout";
+
+/** sessionStorage key for the transaction id of a debt's payment, while the user is paying. */
+export const DEBT_PAYMENT_STORAGE_KEY = "picnic_debt_payment";
+
 /**
  * Max recipes fetched per meal-plan search call. Keeps the lightweight
  * per-candidate page fetch fast and avoids hammering the Picnic API; the

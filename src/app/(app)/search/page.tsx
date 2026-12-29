@@ -5,6 +5,7 @@ import { Suspense, useCallback, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 
 import { CartToast } from "@/components/cart/cart-toast";
+import { CmfPageView } from "@/components/cmf/cmf-page-view";
 import { RscPageView } from "@/components/rsc/rsc-page-view";
 import { ResultsView } from "@/components/search/results-view";
 import { SearchBar } from "@/components/search/search-bar";
@@ -13,13 +14,16 @@ import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import { CartProvider } from "@/contexts/cart-context";
 import { useTranslations } from "@/contexts/country-context";
 import { usePublishHeaderSections } from "@/contexts/header-sections-context";
+import { SavedRecipesProvider } from "@/contexts/saved-recipes-context";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { TOKEN_EXPIRED_REDIRECT } from "@/lib/core/constants";
-import type { ApiErrorResponse, Product, SearchApiResponse, SearchSection } from "@/lib/core/types";
-import type { RscPageModel } from "@/lib/rsc/rsc-page-types";
-
-/** The page the Picnic app shows on its search tab before anything is typed. */
-const CATEGORY_TREE_PAGE_ID = "category-tree-root";
+import type {
+  ApiErrorResponse,
+  Product,
+  SearchApiResponse,
+  SearchLanding,
+  SearchSection,
+} from "@/lib/core/types";
 
 type SearchState =
   | { status: "idle" }
@@ -32,10 +36,10 @@ type SearchState =
     }
   | { status: "error"; query: string; message: string };
 
-type CategoriesState =
+type LandingState =
   | { status: "idle" }
   | { status: "loading" }
-  | { status: "success"; page: RscPageModel }
+  | { status: "success"; landing: SearchLanding }
   | { status: "error"; message: string };
 
 export default function SearchRoute() {
@@ -56,7 +60,7 @@ function SearchPage() {
     status: "idle",
   });
 
-  const [categoriesState, setCategoriesState] = useState<CategoriesState>({
+  const [landingState, setLandingState] = useState<LandingState>({
     status: "idle",
   });
 
@@ -127,33 +131,33 @@ function SearchPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [urlQuery]);
 
-  // Fetch categories when in idle state (no search query active)
+  // Fetch the landing when in idle state (no search query active)
   useEffect(() => {
     if (searchState.status !== "idle") return;
-    if (categoriesState.status !== "idle") return;
+    if (landingState.status !== "idle") return;
 
-    setCategoriesState({ status: "loading" });
+    setLandingState({ status: "loading" });
 
-    fetch(`/api/rsc-pages?pageId=${CATEGORY_TREE_PAGE_ID}`)
+    fetch("/api/search/landing")
       .then((res) => res.json())
-      .then((data: RscPageModel & Partial<ApiErrorResponse>) => {
+      .then((data: SearchLanding & Partial<ApiErrorResponse>) => {
         if ("error" in data && data.error) {
           if (data.code === "TOKEN_EXPIRED") {
             window.location.href = TOKEN_EXPIRED_REDIRECT;
             return;
           }
-          setCategoriesState({ status: "error", message: data.error });
+          setLandingState({ status: "error", message: data.error });
           return;
         }
-        setCategoriesState({ status: "success", page: data });
+        setLandingState({ status: "success", landing: data });
       })
       .catch(() => {
-        setCategoriesState({
+        setLandingState({
           status: "error",
           message: t.categoriesLoadError,
         });
       });
-  }, [searchState.status, categoriesState.status, t.categoriesLoadError]);
+  }, [searchState.status, landingState.status, t.categoriesLoadError]);
 
   return (
     <CartProvider showToast={setToastMessage}>
@@ -168,7 +172,11 @@ function SearchPage() {
             />
           </div>
 
-          {searchState.status === "idle" && <CategoryBrowser categoriesState={categoriesState} />}
+          {searchState.status === "idle" && (
+            <SavedRecipesProvider showToast={setToastMessage}>
+              <LandingView landingState={landingState} />
+            </SavedRecipesProvider>
+          )}
           {searchState.status === "loading" && <LoadingSpinner />}
           {searchState.status === "error" && <ErrorView message={searchState.message} />}
           {searchState.status === "success" && (
@@ -186,14 +194,19 @@ function SearchPage() {
   );
 }
 
-// ─── Category browser sub-view ───────────────────────────────────────────────
+// ─── Landing sub-view ────────────────────────────────────────────────────────
 
-function CategoryBrowser({ categoriesState }: { categoriesState: CategoriesState }) {
-  if (categoriesState.status === "loading") return <LoadingSpinner />;
-  if (categoriesState.status === "error") {
-    return <ErrorView message={categoriesState.message} />;
+function LandingView({ landingState }: { landingState: LandingState }) {
+  if (landingState.status === "loading") return <LoadingSpinner />;
+  if (landingState.status === "error") {
+    return <ErrorView message={landingState.message} />;
   }
-  if (categoriesState.status !== "success") return null;
+  if (landingState.status !== "success") return null;
 
-  return <RscPageView page={categoriesState.page} />;
+  const { landing } = landingState;
+  return landing.format === "cmf" ? (
+    <CmfPageView page={landing.page} />
+  ) : (
+    <RscPageView page={landing.page} />
+  );
 }

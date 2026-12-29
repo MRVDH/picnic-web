@@ -5,6 +5,8 @@ export type CheckoutStartData = {
   totalDeposit: number;
   totalSavings: number;
   transactionExpiry: string;
+  /** The coupon code on the order; `savings` is in cents. */
+  coupon: { code: string; valid: boolean; savings: number } | null;
 };
 
 export type CheckoutIssueData = {
@@ -36,6 +38,16 @@ export type PaymentProfileData = {
     paymentMethod: string;
     iconUrl: string;
   }[];
+  /** The payment methods the user can add on the web. */
+  addableMethods: PaymentMethodData[];
+};
+
+export type PaymentMethodData = {
+  paymentMethod: string;
+  displayName: string;
+  iconUrl: string;
+  /** Picnic's id of the bank or scheme to store it with, for methods that have them. */
+  brand: string | null;
 };
 
 export type CheckoutStartApiResponse = CheckoutStartData;

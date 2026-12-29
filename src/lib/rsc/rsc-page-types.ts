@@ -20,6 +20,3 @@ export type RscNode = PicnicClient.Types.pages.RscNode;
  * animation/feedback actions (haptic, fly-to-basket) that the web ignores.
  */
 export type RscAction = { type: string; payload?: unknown };
-
-/** Response shape for GET /api/rsc-pages. */
-export type RscPageApiResponse = RscPageModel;

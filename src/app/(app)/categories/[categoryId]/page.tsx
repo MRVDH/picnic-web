@@ -65,12 +65,8 @@ export default function CategorySubcategoriesPage() {
   const handleBack = useBackNavigation("/search");
 
   const handleSubcategoryTap = useCallback(
-    (subcategory: CategoryItem) => {
-      router.push(
-        `/categories/${encodeURIComponent(categoryId)}/${encodeURIComponent(subcategory.id)}`
-      );
-    },
-    [categoryId, router]
+    (subcategory: CategoryItem) => router.push(subcategory.href),
+    [router]
   );
 
   const handleRetry = useCallback(() => {

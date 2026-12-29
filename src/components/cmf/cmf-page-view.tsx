@@ -12,7 +12,7 @@ import {
 } from "@/components/cmf/cmf-grid-row";
 import { CmfItemView, CmfLinkRow, cmfItemWidth } from "@/components/cmf/cmf-items";
 import { CmfSectionHeader } from "@/components/cmf/cmf-section-header";
-import { Chip } from "@/components/ui/chip";
+import { CmfTabBar } from "@/components/cmf/cmf-tab-bar";
 import type {
   CmfBlock,
   CmfItem,
@@ -37,16 +37,7 @@ export function CmfPageView({ page }: { page: CmfPage }) {
     <div className="flex flex-col gap-10">
       <CmfSections sections={sectionsOf(null)} tokens={page.tokens} />
       {page.tabs.length > 0 && (
-        <div className="flex flex-wrap gap-2">
-          {page.tabs.map((tab) => (
-            <Chip
-              key={tab.id}
-              label={tab.title}
-              selected={tab.id === openTabId}
-              onClick={() => setOpenTabId(tab.id)}
-            />
-          ))}
-        </div>
+        <CmfTabBar page={page} openTabId={openTabId} onOpen={setOpenTabId} />
       )}
       {openTabId !== undefined && (
         // The key gives each tab its own carousels, so one doesn't keep the other's scroll position.
@@ -203,6 +194,16 @@ const LIST_GRIDS: Record<CmfItem["type"], string> = {
   promotionGroup: "grid gap-3 sm:grid-cols-2 lg:grid-cols-3",
 };
 
+/** Compact link cards sit two next to each other in the app, also on a phone. */
+const LINK_CARD_GRID = "grid grid-cols-2 gap-3 lg:grid-cols-3";
+
+function listGrid(run: CmfItem[]): string {
+  const [first] = run;
+  if (first.type === "card" && run.length === 1) return "max-w-4xl";
+  if (first.type === "link" && first.link.isCard) return LINK_CARD_GRID;
+  return LIST_GRIDS[first.type];
+}
+
 /**
  * A list, in a grid per kind of item: link rows ("Snel naar") and promotion
  * groups as tiles, cards side by side, products and recipes as on their pages.
@@ -220,11 +221,11 @@ function CmfList({ items, tokens }: { items: CmfItem[]; tokens: Record<string, s
     <>
       {runs.map((run, runIndex) => {
         const kind = run[0].type;
-        const grid = kind === "card" && run.length === 1 ? "max-w-4xl" : LIST_GRIDS[kind];
+        const grid = listGrid(run);
         return (
           <div key={`${kind}-${runIndex}`} className={grid}>
             {run.map((item, index) =>
-              item.type === "link" ? (
+              item.type === "link" && !item.link.isCard ? (
                 <div
                   key={`${item.type}-${index}`}
                   className="overflow-hidden rounded-xl bg-white shadow-sm"

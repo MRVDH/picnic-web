@@ -1,13 +1,15 @@
 "use client";
 
+import { CouponForm } from "@/components/checkout/coupon-form";
 import { useTranslations } from "@/contexts/country-context";
-import { formatPrice } from "@/lib/core/format-price";
 import type { CheckoutStartData, PaymentProfileData } from "@/lib/core/checkout-types";
+import { formatPrice } from "@/lib/core/format-price";
 
 type CheckoutPaymentPanelProps = {
   checkout: CheckoutStartData;
   paymentProfile: PaymentProfileData | null;
   loading: boolean;
+  onCheckoutChange: (checkout: CheckoutStartData) => void;
   onPay: () => void;
   onCancel: () => void;
 };
@@ -16,6 +18,7 @@ export function CheckoutPaymentPanel({
   checkout,
   paymentProfile,
   loading,
+  onCheckoutChange,
   onPay,
   onCancel,
 }: CheckoutPaymentPanelProps) {
@@ -48,12 +51,12 @@ export function CheckoutPaymentPanel({
           )}
           <div>
             <p className="text-foreground text-sm font-medium">{preferred.displayName}</p>
-            {preferred.account && (
-              <p className="text-text-muted text-xs">{preferred.account}</p>
-            )}
+            {preferred.account && <p className="text-text-muted text-xs">{preferred.account}</p>}
           </div>
         </div>
       )}
+
+      <CouponForm checkout={checkout} onApplied={onCheckoutChange} />
 
       <div className="flex flex-wrap gap-3">
         <button

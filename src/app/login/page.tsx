@@ -4,6 +4,7 @@ import { Suspense, useCallback, useRef, useState } from "react";
 
 import { useSearchParams } from "next/navigation";
 
+import { ForgotPassword } from "@/components/login/forgot-password";
 import { useCountryCode } from "@/contexts/country-context";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { type Translations, getTranslations } from "@/lib/core/i18n";
@@ -43,6 +44,7 @@ function LoginForm() {
   const [password, setPassword] = useState("");
   const [twoFactorCode, setTwoFactorCode] = useState("");
   const [partialToken, setPartialToken] = useState<string | null>(null);
+  const [forgotPassword, setForgotPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(isExpired ? t.sessionExpired : null);
 
@@ -183,6 +185,7 @@ function LoginForm() {
                 if (webClickCount.current >= 5) {
                   webClickCount.current = 0;
                   setCredentialsMode((prev) => !prev);
+                  setForgotPassword(false);
                   setPartialToken(null);
                   setTwoFactorCode("");
                   setError(null);
@@ -218,128 +221,150 @@ function LoginForm() {
           ))}
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          {showTwoFactor ? (
-            <div>
-              <p className="mb-3 text-sm text-gray-600">{t.smsSent}</p>
-              <label
-                htmlFor="two-factor-code"
-                className="text-foreground mb-1 block text-sm font-medium"
-              >
-                {t.verificationCodeLabel}
-              </label>
-              <input
-                id="two-factor-code"
-                type="text"
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                value={twoFactorCode}
-                onChange={(e) => {
-                  setTwoFactorCode(e.target.value);
-                  clearError();
-                }}
-                placeholder={t.verificationCodePlaceholder}
-                disabled={isLoading}
-                autoFocus
-                className="border-input-border text-foreground focus:border-input-focus focus:ring-input-focus w-full rounded-lg border px-3 py-2 text-sm placeholder:text-gray-400 focus:ring-1 focus:outline-none disabled:opacity-50"
-              />
-            </div>
-          ) : credentialsMode ? (
-            <>
+        {forgotPassword ? (
+          <ForgotPassword
+            countryCode={countryCode}
+            t={t}
+            initialEmail={email}
+            onClose={() => setForgotPassword(false)}
+          />
+        ) : (
+          <form onSubmit={handleSubmit} className="space-y-4">
+            {showTwoFactor ? (
               <div>
-                <label htmlFor="email" className="text-foreground mb-1 block text-sm font-medium">
-                  {t.emailLabel}
-                </label>
-                <input
-                  id="email"
-                  type="email"
-                  value={email}
-                  onChange={(e) => {
-                    setEmail(e.target.value);
-                    clearError();
-                  }}
-                  placeholder={t.emailPlaceholder}
-                  disabled={isLoading}
-                  autoFocus
-                  className="border-input-border text-foreground focus:border-input-focus focus:ring-input-focus w-full rounded-lg border px-3 py-2 text-sm placeholder:text-gray-400 focus:ring-1 focus:outline-none disabled:opacity-50"
-                />
-              </div>
-              <div>
+                <p className="mb-3 text-sm text-gray-600">{t.smsSent}</p>
                 <label
-                  htmlFor="password"
+                  htmlFor="two-factor-code"
                   className="text-foreground mb-1 block text-sm font-medium"
                 >
-                  {t.passwordLabel}
+                  {t.verificationCodeLabel}
                 </label>
                 <input
-                  id="password"
-                  type="password"
-                  value={password}
+                  id="two-factor-code"
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  value={twoFactorCode}
                   onChange={(e) => {
-                    setPassword(e.target.value);
+                    setTwoFactorCode(e.target.value);
                     clearError();
                   }}
-                  placeholder={t.passwordPlaceholder}
+                  placeholder={t.verificationCodePlaceholder}
                   disabled={isLoading}
+                  autoFocus
                   className="border-input-border text-foreground focus:border-input-focus focus:ring-input-focus w-full rounded-lg border px-3 py-2 text-sm placeholder:text-gray-400 focus:ring-1 focus:outline-none disabled:opacity-50"
                 />
               </div>
-            </>
-          ) : (
-            <div>
-              <label
-                htmlFor="auth-token"
-                className="text-foreground mb-1 block text-sm font-medium"
-              >
-                {t.authTokenLabel}
-              </label>
-              <div className="relative">
-                <input
-                  id="auth-token"
-                  type={showToken ? "text" : "password"}
-                  value={token}
-                  onChange={(e) => {
-                    setToken(e.target.value);
-                    clearError();
-                  }}
-                  placeholder={t.tokenPlaceholder}
-                  disabled={isLoading}
-                  autoFocus
-                  className="border-input-border text-foreground focus:border-input-focus focus:ring-input-focus w-full rounded-lg border px-3 py-2 pr-10 text-sm placeholder:text-gray-400 focus:ring-1 focus:outline-none disabled:opacity-50"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowToken((prev) => !prev)}
-                  disabled={isLoading}
-                  className="absolute top-1/2 right-2 -translate-y-1/2 p-1 text-gray-400 hover:text-gray-600 disabled:opacity-50"
-                  aria-label={showToken ? t.hideToken : t.showToken}
-                >
-                  {showToken ? <EyeOffIcon /> : <EyeIcon />}
-                </button>
-              </div>
-            </div>
-          )}
-
-          {error && (
-            <p className="text-sm text-red-600" role="alert">
-              {error}
-            </p>
-          )}
-
-          <button
-            type="submit"
-            disabled={isLoading}
-            className="bg-picnic-red hover:bg-picnic-red-dark focus:ring-picnic-red flex w-full items-center justify-center rounded-lg px-4 py-2 text-sm font-semibold text-white transition-colors focus:ring-2 focus:ring-offset-2 focus:outline-none disabled:opacity-50"
-          >
-            {isLoading ? (
-              <Spinner ariaLabel={t.loadingAriaLabel} />
-            ) : showTwoFactor ? (
-              t.verifyButton
+            ) : credentialsMode ? (
+              <>
+                <div>
+                  <label htmlFor="email" className="text-foreground mb-1 block text-sm font-medium">
+                    {t.emailLabel}
+                  </label>
+                  <input
+                    id="email"
+                    type="email"
+                    value={email}
+                    onChange={(e) => {
+                      setEmail(e.target.value);
+                      clearError();
+                    }}
+                    placeholder={t.emailPlaceholder}
+                    disabled={isLoading}
+                    autoFocus
+                    className="border-input-border text-foreground focus:border-input-focus focus:ring-input-focus w-full rounded-lg border px-3 py-2 text-sm placeholder:text-gray-400 focus:ring-1 focus:outline-none disabled:opacity-50"
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="password"
+                    className="text-foreground mb-1 block text-sm font-medium"
+                  >
+                    {t.passwordLabel}
+                  </label>
+                  <input
+                    id="password"
+                    type="password"
+                    value={password}
+                    onChange={(e) => {
+                      setPassword(e.target.value);
+                      clearError();
+                    }}
+                    placeholder={t.passwordPlaceholder}
+                    disabled={isLoading}
+                    className="border-input-border text-foreground focus:border-input-focus focus:ring-input-focus w-full rounded-lg border px-3 py-2 text-sm placeholder:text-gray-400 focus:ring-1 focus:outline-none disabled:opacity-50"
+                  />
+                </div>
+              </>
             ) : (
-              t.loginButton
+              <div>
+                <label
+                  htmlFor="auth-token"
+                  className="text-foreground mb-1 block text-sm font-medium"
+                >
+                  {t.authTokenLabel}
+                </label>
+                <div className="relative">
+                  <input
+                    id="auth-token"
+                    type={showToken ? "text" : "password"}
+                    value={token}
+                    onChange={(e) => {
+                      setToken(e.target.value);
+                      clearError();
+                    }}
+                    placeholder={t.tokenPlaceholder}
+                    disabled={isLoading}
+                    autoFocus
+                    className="border-input-border text-foreground focus:border-input-focus focus:ring-input-focus w-full rounded-lg border px-3 py-2 pr-10 text-sm placeholder:text-gray-400 focus:ring-1 focus:outline-none disabled:opacity-50"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowToken((prev) => !prev)}
+                    disabled={isLoading}
+                    className="absolute top-1/2 right-2 -translate-y-1/2 p-1 text-gray-400 hover:text-gray-600 disabled:opacity-50"
+                    aria-label={showToken ? t.hideToken : t.showToken}
+                  >
+                    {showToken ? <EyeOffIcon /> : <EyeIcon />}
+                  </button>
+                </div>
+              </div>
             )}
-          </button>
-        </form>
+
+            {error && (
+              <p className="text-sm text-red-600" role="alert">
+                {error}
+              </p>
+            )}
+
+            <button
+              type="submit"
+              disabled={isLoading}
+              className="bg-picnic-red hover:bg-picnic-red-dark focus:ring-picnic-red flex w-full items-center justify-center rounded-lg px-4 py-2 text-sm font-semibold text-white transition-colors focus:ring-2 focus:ring-offset-2 focus:outline-none disabled:opacity-50"
+            >
+              {isLoading ? (
+                <Spinner ariaLabel={t.loadingAriaLabel} />
+              ) : showTwoFactor ? (
+                t.verifyButton
+              ) : (
+                t.loginButton
+              )}
+            </button>
+
+            {credentialsMode && !showTwoFactor && (
+              <button
+                type="button"
+                onClick={() => {
+                  setForgotPassword(true);
+                  setError(null);
+                }}
+                className="text-picnic-red w-full text-center text-sm font-medium hover:underline"
+              >
+                {t.forgotPasswordTitle}
+              </button>
+            )}
+          </form>
+        )}
 
         {!credentialsMode && (
           <>

@@ -65,7 +65,7 @@ export function SubcategoryView({
         <div className="overflow-hidden rounded-xl bg-white shadow-sm">
           {state.subcategories.map((sub, index) => (
             <SubcategoryRow
-              key={sub.id}
+              key={sub.href}
               category={sub}
               isLast={index === state.subcategories.length - 1}
               onTap={onSubcategoryTap}
